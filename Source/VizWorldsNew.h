@@ -135,7 +135,8 @@ public:
               }
 
               // Einstein photon ring glow hugging the Schwarzschild horizon
-              float photonRing = exp(-pow(max(0.0, minDist - rsBase * 1.06), 2.0) * 140.0);
+              // (only rays that escape: a swallowed ray's minDist is inside the horizon and would read as "on the ring")
+              float photonRing = swallowed ? 0.0 : exp(-pow(minDist - rsBase * 1.06, 2.0) * 140.0);
               accum += mix(uP2, vec3(1.0, 0.96, 0.90), 0.55) * photonRing * (0.85 + 0.95 * uKick + 0.55 * uHigh + 0.5 * uRise);
 
               // expanding coronal shockwave on kicks
@@ -150,7 +151,8 @@ public:
             void main()
             {
               float asp = uResRender.x / max(1.0, uResRender.y);
-              vec2 p = (vUv - 0.5) * vec2(asp, 1.0);
+              // fit the shorter side, so a tall window shows the whole hole instead of a close-up
+              vec2 p = (vUv - 0.5) * vec2(asp, 1.0) / min(asp, 1.0);
 
               vec3 ro = vec3(0.0, 0.55, -uDist);
               vec3 rd = normalize(vec3(p, 1.45));
@@ -302,7 +304,7 @@ public:
 
 private:
     int modeA = 0, modeB = 0, sceneW = 0, sceneH = 0, bloomW = 0, bloomH = 0;
-    float t = 0.0f, morph = 1.0f, camYaw = 0.25f, camPitch = 0.20f, velYaw = 0.0f, velPitch = 0.0f, camDist = 5.0f;
+    float t = 0.0f, morph = 1.0f, camYaw = 0.25f, camPitch = 0.20f, velYaw = 0.0f, velPitch = 0.0f, camDist = 5.8f;
     VizTarget sceneFbo, bloomA, bloomB;
     std::unique_ptr<juce::OpenGLShaderProgram> pRay, pBloom, pComp;
 };

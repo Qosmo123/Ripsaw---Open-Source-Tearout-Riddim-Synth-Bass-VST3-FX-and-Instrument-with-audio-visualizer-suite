@@ -145,10 +145,18 @@ public:
               }
               else // Molten: basalt crust + glowing magma cracks
               {
-                float crack = smoothstep(0.32, 0.66, fbm3(pos * 3.4 + vec3(0.0, -uGooT * 0.35, 0.0)));
+                // Thresholded value noise shows its axis grid as square blotches, so rotate between
+                // octaves, warp the domain, and use the noise's ridges as the cracks.
+                const mat3 rq = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64);
+                vec3 q = rq * (pos * 2.6) + vec3(0.0, -uGooT * 0.30, 0.0);
+                q += 0.85 * vec3(fbm3(q * 0.6 + vec3(1.3, 0.0, 2.1)), fbm3(q * 0.6 + vec3(7.1, 3.3, 0.4)), fbm3(q * 0.6 + vec3(4.2, 8.8, 5.5)));
+                float nA = noise3(q), nB = noise3(rq * q * 2.03 + vec3(3.1)), nC = noise3(rq * rq * q * 4.01 + vec3(9.7));
+                float n = (nA * 0.57 + nB * 0.29 + nC * 0.14);
+                float ridge = 1.0 - abs(2.0 * n - 1.0);
+                float crack = smoothstep(0.84, 0.985, ridge) * (0.55 + 0.45 * smoothstep(0.35, 0.65, nB));
                 vec3 magma = mix(uP0, uP2, crack) * (1.2 + 2.4 * uBass + 2.2 * uKick + 1.2 * uRise);
                 vec3 crust = refl * vec3(0.12, 0.10, 0.10) * (0.20 + 0.95 * fres) + vec3(1.0, 0.92, 0.82) * glint * 1.4;
-                vec3 s = mix(crust, magma, pow(crack, 1.5) * 0.85 + pow(sss, 1.8) * 0.55);
+                vec3 s = mix(crust, magma, clamp(pow(crack, 1.2) * 0.95 + pow(sss, 2.2) * 0.25 * (0.4 + uBass + uKick), 0.0, 1.0));
                 s += uP0 * pow(1.0 - nv, 4.5) * (0.35 + 0.85 * uKick);
                 return s * ao;
               }

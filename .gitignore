@@ -1,0 +1,20 @@
+# build output
+build/
+cmake-build-*/
+out/
+*.exe
+*.vst3
+*.pdb
+*.obj
+*.ilk
+
+# dev patch scripts and pre-patch copies
+_v1/
+
+# editors / OS
+.vs/
+.vscode/
+.idea/
+*.user
+Thumbs.db
+.DS_Store

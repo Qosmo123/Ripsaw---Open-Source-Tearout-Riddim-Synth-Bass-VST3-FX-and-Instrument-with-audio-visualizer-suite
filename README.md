@@ -309,5 +309,8 @@ track's **MIDI To** to the audio track holding Ripsaw. The played note sets the 
 The LFOs, wub patterns and gate lock to Live's transport. When Live is stopped they free-run at the
 session tempo.
 
-`_v1/` holds the first version of the source and the patch scripts used to get here; it is not
-needed for the build.
+## License
+
+Ripsaw is free software, released under the GNU General Public License v3.0; see [LICENSE](LICENSE).
+It is built on [JUCE](https://juce.com), used under JUCE's AGPLv3 open-source licence. GPLv3 code
+may be combined with AGPLv3 code, so builds of Ripsaw are covered by the AGPLv3 terms as well.

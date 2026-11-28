@@ -137,7 +137,7 @@ ROLL ALL, Level, and a drum clipper with **Clip** and **Knee**. Drums play only 
 - **Tip bar**: hover any control for a plain-language explanation and suggested settings. Small knobs show
   their value in place of their name while you hover or drag.
 
-299 factory presets. The newest 20 are a modern tearout pack: a clean, loud sub under heavy mids that never stop moving (talking formants, choppy gates, metallic combs, ring-mod grit, pitch dives, wook whistles and mainstage yoi). The window is resizable (drag the corner); the size is remembered.
+449 factory presets across 18 categories. Among them is a modern tearout pack: a clean, loud sub under heavy mids that never stop moving (talking formants, choppy gates, metallic combs, ring-mod grit, pitch dives, wook whistles and mainstage yoi). The window is resizable (drag the corner); the size is remembered.
 
 ## Page 5: MOD (modulation)
 

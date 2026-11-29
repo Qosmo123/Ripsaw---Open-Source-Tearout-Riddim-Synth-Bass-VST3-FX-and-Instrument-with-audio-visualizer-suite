@@ -293,6 +293,8 @@ private:
     ModulePanel dsCtl, dsTimePanel, dsTonePanel, dsNoisePanel, dsRollPanel, dsFxPanel, dsImpPanel; // page 8: drop & riser studio
     ModulePanel synVoicePanel, synOscAPanel, synOscBPanel, synSubNzPanel, synFiltPanel, synEnvPanel; // page 9: bass synth
     ModulePanel cbCtl, cbHarmPanel, cbSpecPanel, cbModalPanel, cbVoicePanel, cbPrismPanel, cbShaperPanel; // page 10: colour bass
+    ModulePanel drawPanel, keyPanel;                                          // page 11: draw (8 drawn envelopes + key curve)
+    juce::Component* drawPage = nullptr;
     juce::OwnedArray<Knob> macros;                                             // macro row under the header
     Visual* macroMeters = nullptr;
     juce::Rectangle<int> macroBounds;
@@ -302,7 +304,7 @@ private:
     juce::TextButton presetBtn { "Init" }, favBtn { juce::String::fromUTF8 ("\xe2\x98\x86") };
     juce::TextButton prevPreset { "<" }, nextPreset { ">" };
     juce::TextButton forgeBtn { "FORGE" }, mutateBtn { "MUTATE" };
-    juce::TextButton pageA { "BASS FX" }, pageB { "SPECTRAL" }, pageC { "GUNSMITH" }, pageD { "DRUMS" }, pageE { "MOD" }, pageF { "RACK" }, pageG { "LOOP" }, pageH { "DROP STUDIO" }, pageS { "SYNTH" }, pageCol { "COLOUR" };
+    juce::TextButton pageA { "BASS FX" }, pageB { "SPECTRAL" }, pageC { "GUNSMITH" }, pageD { "DRUMS" }, pageE { "MOD" }, pageF { "RACK" }, pageG { "LOOP" }, pageH { "DROP STUDIO" }, pageS { "SYNTH" }, pageCol { "COLOUR" }, pageDraw { "DRAW" };
     juce::TextButton savePreset { "SAVE" }, abA { "A" }, abB { "B" }, scaleBtn { "100%" };
     juce::Array<juce::File> userPresets;
     std::vector<int> presetOrder;              // factory presets in menu order
@@ -311,7 +313,7 @@ private:
     int page = 0;
     int activeThemeIndex = 0;
     int flashKind = 0;
-    std::array<bool, 10> pageActive {};
+    std::array<bool, 11> pageActive {};
     juce::String tipText, flashText;
     double flashUntil = 0.0;
     float uiScale = 1.0f;

@@ -9,6 +9,7 @@
 #include "LoopFx.h"
 #include "DropStudio.h"
 #include "BassSynth.h"
+#include "DrawEnv.h"
 #include "ColourBass.h"
 #include "PerfSystem.h"
 
@@ -86,6 +87,13 @@ public:
     void triggerAutoCreateDrop();
     rip::CustomLfoCurve getCustomLfo() const { const juce::SpinLock::ScopedLockType sl (customStateLock); return customLfo; }
     void setCustomLfo (const rip::CustomLfoCurve& c);
+    // Draw page: index 0..7 = the drawable envelopes, kNumDrawEnvs = the keytrack curve
+    rip::DrawCurve getDrawCurve (int idx) const;
+    void setDrawCurve (int idx, const rip::DrawCurve& c);
+    void resetDrawCurves();
+    std::array<std::atomic<float>, rip::kNumDrawEnvs> uiDrawPos {};
+    std::atomic<float> uiKeyCurveX { 60.0f / 127.0f };
+    std::atomic<int> uiDrawHits { 0 };
     rip::CustomGateGrid getCustomGate() const { const juce::SpinLock::ScopedLockType sl (customStateLock); return customGate; }
     void setCustomGate (const rip::CustomGateGrid& g);
     rip::DrumSeqGrid getDrumSeq() const { const juce::SpinLock::ScopedLockType sl (customStateLock); return drumSeq; }
@@ -206,6 +214,8 @@ private:
         std::atomic<float> *scOn, *scFreeze, *scSize, *scDensity, *scPitch, *scSpread, *scSpray, *scReverse, *scMix;
         std::atomic<float> *apOn, *apMode, *apRate, *apShape, *apDepth, *apHaas;
         std::atomic<float> *lfo3Rate, *lfo3Shape, *drkRate, *drkStep;
+        std::array<std::atomic<float>*, rip::kNumDrawEnvs> dwTrig {}, dwLen {}, dwLoop {}, dwSmooth {};
+        std::atomic<float>* dwHitSens = nullptr;
         std::atomic<float> *crOn, *crRate, *crBits, *crJitter, *crMix, *rmOn, *rmFreq, *rmShape, *rmDrift, *rmMix;
         std::atomic<float> *fsOn, *fsShift, *fsFb, *fsSpread, *fsMix, *trOn, *trAttack, *trSustain, *trOutput;
         std::atomic<float> *glOn, *glGrid, *glRate, *glChance, *glReverse, *glPitch, *glMix;
@@ -348,6 +358,13 @@ private:
     long long lastRndCycle = -1, lfo3Cycle = -1;
     float lfo3Random = 0.0f, drunkTarget = 0.0f, drunkValue = 0.0f;
     double drunkPhase = 0.0;
+    // Draw envelopes (audio thread): runners, a cached copy of the curves, triggers
+    std::array<rip::DrawRunner, rip::kNumDrawEnvs> drawRun;
+    rip::DrawState drawCache;
+    int drawCacheVersion = -1;
+    bool drawNoteTrig = false;
+    int drawLastNote = 60;
+    float hitSlow = 0.0f, hitSince = 1.0f;
     void computeModulation (const juce::AudioBuffer<float>&, int numCh, int n, double ppq);
 
     // The host block is processed in short slices so modulation stays smooth
@@ -402,6 +419,8 @@ private:
     std::array<rip::AcidLadder, 2> wobLadder;
     std::array<rip::SVF, 2> wobFilt2;
     rip::CustomLfoCurve customLfo;
+    rip::DrawState drawState;
+    std::atomic<int> drawVersion { 0 };
     rip::CustomGateGrid customGate;
     rip::DrumSeqGrid drumSeq;
     mutable juce::SpinLock customStateLock;

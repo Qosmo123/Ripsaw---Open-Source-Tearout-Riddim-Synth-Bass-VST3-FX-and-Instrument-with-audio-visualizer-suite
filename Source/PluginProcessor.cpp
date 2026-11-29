@@ -1149,6 +1149,15 @@ const std::vector<Preset>& presets()
         { "Riser: Uplift 8 Bars", { { "distDrive", 10.0f }, { "riseOn", 1.0f }, { "riseAuto", 4.0f }, { "riseAmt", 1.0f }, { "riseNoise", 0.4f }, { "riseTone", 0.8f }, { "risePitch", 0.0f }, { "riseFilter", 0.5f }, { "riseStutter", 0.5f }, { "riseWash", 0.0f }, { "riseImpact", 0.9f }, { "ottOn", 1.0f }, { "ottDepth", 0.6f } } },
         { "Riser: Rocket 2 Bars", { { "distDrive", 10.0f }, { "riseOn", 1.0f }, { "riseAuto", 2.0f }, { "riseAmt", 1.0f }, { "riseNoise", 0.8f }, { "riseTone", 0.0f }, { "risePitch", 12.0f }, { "riseFilter", 0.5f }, { "riseStutter", 0.0f }, { "riseWash", 0.0f }, { "riseImpact", 0.4f }, { "ottOn", 1.0f }, { "ottDepth", 0.6f } } },
         { "Riser: Uplift 1 Bar", { { "distDrive", 10.0f }, { "riseOn", 1.0f }, { "riseAuto", 1.0f }, { "riseAmt", 1.0f }, { "riseNoise", 0.4f }, { "riseTone", 0.5f }, { "risePitch", 7.0f }, { "riseFilter", 0.5f }, { "riseStutter", 0.0f }, { "riseWash", 0.5f }, { "riseImpact", 0.4f }, { "ottOn", 1.0f }, { "ottDepth", 0.6f } } },
+        // ---- Draw page: presets built on the drawn envelopes
+        { "Draw: Hit Pluck Filter", { { "distMode", 7.0f }, { "distDrive", 18.0f }, { "filtOn", 1.0f }, { "filtCutoff", 260.0f }, { "filtReso", 0.55f }, { "filtLfo", 0.0f }, { "dw1Trig", 2.0f }, { "dw1Len", 2.0f }, { "dw1Smooth", 0.05f }, { "m1Src", 25.0f }, { "m1Dst", 15.0f }, { "m1Amt", 0.55f }, { "subOn", 1.0f }, { "ottOn", 1.0f }, { "ottDepth", 0.6f } } },
+        { "Draw: Swelling Comb", { { "distMode", 6.0f }, { "distDrive", 20.0f }, { "combOn", 1.0f }, { "combFreq", 120.0f }, { "combFb", 0.85f }, { "combMix", 0.55f }, { "dw2Len", 4.0f }, { "m1Src", 26.0f }, { "m1Dst", 8.0f }, { "m1Amt", 0.35f }, { "subOn", 1.0f }, { "ottOn", 1.0f }, { "ottDepth", 0.6f } } },
+        { "Draw: Falling Vowels", { { "distMode", 3.0f }, { "distDrive", 14.0f }, { "fmtOn", 1.0f }, { "fmtLfo", 0.0f }, { "fmtReso", 0.7f }, { "fmtMix", 0.85f }, { "dw3Len", 3.0f }, { "m1Src", 27.0f }, { "m1Dst", 12.0f }, { "m1Amt", 1.0f }, { "subOn", 1.0f }, { "ottOn", 1.0f }, { "ottDepth", 0.6f } } },
+        { "Draw: Triangle Phaser", { { "distMode", 0.0f }, { "distDrive", 12.0f }, { "phsOn", 1.0f }, { "phsMode", 0.0f }, { "phsFb", 0.75f }, { "phsMix", 0.6f }, { "dw4Len", 5.0f }, { "dw4Smooth", 0.2f }, { "m1Src", 28.0f }, { "m1Dst", 18.0f }, { "m1Amt", 0.6f }, { "subOn", 1.0f }, { "ottOn", 1.0f }, { "ottDepth", 0.6f } } },
+        { "Draw: Stair Formant", { { "distMode", 6.0f }, { "distDrive", 18.0f }, { "fmtOn", 1.0f }, { "fmtBank", 2.0f }, { "fmtLfo", 0.3f }, { "fmtMix", 0.8f }, { "lfoRate", 4.0f }, { "dw5Len", 4.0f }, { "dw5Smooth", 0.0f }, { "m1Src", 29.0f }, { "m1Dst", 13.0f }, { "m1Amt", 0.6f }, { "subOn", 1.0f }, { "ottOn", 1.0f }, { "ottDepth", 0.6f } } },
+        { "Draw: Bouncing Drive", { { "distMode", 7.0f }, { "distDrive", 12.0f }, { "filtOn", 1.0f }, { "filtCutoff", 500.0f }, { "filtReso", 0.45f }, { "filtLfo", 0.0f }, { "dw6Trig", 2.0f }, { "dw6Len", 4.0f }, { "m1Src", 30.0f }, { "m1Dst", 1.0f }, { "m1Amt", 0.45f }, { "m2Src", 30.0f }, { "m2Dst", 15.0f }, { "m2Amt", 0.4f }, { "subOn", 1.0f }, { "ottOn", 1.0f }, { "ottDepth", 0.6f } } },
+        { "Draw: Drawn Wobble", { { "distMode", 0.0f }, { "distDrive", 16.0f }, { "filtOn", 1.0f }, { "filtCutoff", 240.0f }, { "filtReso", 0.6f }, { "filtLfo", 0.0f }, { "dw7Len", 5.0f }, { "dw7Smooth", 0.05f }, { "m1Src", 31.0f }, { "m1Dst", 15.0f }, { "m1Amt", 0.5f }, { "subOn", 1.0f }, { "ottOn", 1.0f }, { "ottDepth", 0.6f } } },
+        { "Draw: Chopped Cutoff", { { "distMode", 1.0f }, { "distDrive", 16.0f }, { "filtOn", 1.0f }, { "filtCutoff", 200.0f }, { "filtReso", 0.5f }, { "filtLfo", 0.0f }, { "dw8Len", 4.0f }, { "dw8Smooth", 0.04f }, { "m1Src", 32.0f }, { "m1Dst", 15.0f }, { "m1Amt", 0.6f }, { "m2Src", 32.0f }, { "m2Dst", 1.0f }, { "m2Amt", 0.25f }, { "subOn", 1.0f }, { "ottOn", 1.0f }, { "ottDepth", 0.6f } } },
         { "Synth: Spectral Formant Leviathan", { { "synOn", 1.f }, { "synPlayMode", 1.f }, { "synAWave", 22.f }, { "synBWave", 17.f }, { "synFACut", 1800.f }, { "fkOn", 1.f }, { "fkShape", 3.f }, { "fkDepth", 0.65f }, { "fmtOn", 1.f }, { "fmtBank", 2.f }, { "distMode", 10.f }, { "distDrive", 20.f }, { "ottOn", 1.f }, { "ottDepth", 0.72f } } },
     };
     return list;
@@ -1491,6 +1500,18 @@ AudioProcessorValueTreeState::ParameterLayout RipsawAudioProcessor::createLayout
     addC ("lfo3Shape", "LFO 3 Shape", kShapeNames, 0);
     addF ("drkRate", "Drunk Rate", skewed (0.1f, 20.0f, 2.0f), 2.0f, fmtRate);
     addF ("drkStep", "Drunk Step", { 0.0f, 1.0f }, 0.3f, fmtPct);
+
+    // Draw: 8 drawable envelopes (curves live in the state tree, timing here)
+    for (int i = 1; i <= rip::kNumDrawEnvs; ++i)
+    {
+        const String n (i);
+        ps.push_back (std::make_unique<AudioParameterChoice> (ParameterID { "dw" + n + "Trig", 1 }, "Draw " + n + " Trigger", rip::drawTrigNames(), 0));
+        ps.push_back (std::make_unique<AudioParameterChoice> (ParameterID { "dw" + n + "Len", 1 }, "Draw " + n + " Length", rip::drawLenNames(), 4));
+        ps.push_back (std::make_unique<AudioParameterBool> (ParameterID { "dw" + n + "Loop", 1 }, "Draw " + n + " Loop", false));
+        ps.push_back (std::make_unique<AudioParameterFloat> (ParameterID { "dw" + n + "Smooth", 1 }, "Draw " + n + " Smooth",
+            NormalisableRange<float> { 0.0f, 1.0f }, 0.1f, AudioParameterFloatAttributes().withStringFromValueFunction (fmtPct)));
+    }
+    addF ("dwHitSens", "Draw Hit Sensitivity", { 0.0f, 1.0f }, 0.5f, fmtPct);
 
     // LFO 2: a second, independent modulator
     addC ("lfo2Rate", "LFO 2 Rate", kRateNames, 2);
@@ -1851,6 +1872,13 @@ RipsawAudioProcessor::RipsawAudioProcessor()
     p.apOn = get ("apOn"); p.apMode = get ("apMode"); p.apRate = get ("apRate"); p.apShape = get ("apShape");
     p.apDepth = get ("apDepth"); p.apHaas = get ("apHaas");
     p.lfo3Rate = get ("lfo3Rate"); p.lfo3Shape = get ("lfo3Shape"); p.drkRate = get ("drkRate"); p.drkStep = get ("drkStep");
+    for (int i = 0; i < rip::kNumDrawEnvs; ++i)
+    {
+        const String n (i + 1);
+        p.dwTrig[(size_t) i] = get (("dw" + n + "Trig").toRawUTF8()); p.dwLen[(size_t) i] = get (("dw" + n + "Len").toRawUTF8());
+        p.dwLoop[(size_t) i] = get (("dw" + n + "Loop").toRawUTF8()); p.dwSmooth[(size_t) i] = get (("dw" + n + "Smooth").toRawUTF8());
+    }
+    p.dwHitSens = get ("dwHitSens");
     p.tsOn = get ("tsOn"); p.tsMode = get ("tsMode"); p.tsStop = get ("tsStop"); p.tsTime = get ("tsTime"); p.tsCurve = get ("tsCurve");
     p.dsOn = get ("dsOn"); p.dsSolo = get ("dsSolo"); p.dsTrig = get ("dsTrig"); p.dsBars = get ("dsBars");
     p.dsKey = get ("dsKey"); p.dsGap = get ("dsGap"); p.dsGapMode = get ("dsGapMode"); p.dsCurveShape = get ("dsCurveShape");
@@ -2052,6 +2080,8 @@ void RipsawAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock
     bassSynth.prepare (sampleRate);
     colourEngine.prepare (sampleRate, samplesPerBlock);
     lfo3Cycle = -1; lfo3Random = drunkTarget = drunkValue = 0.0f; drunkPhase = 0.0;
+    for (auto& r : drawRun) r.reset();
+    drawNoteTrig = false; hitSlow = 0.0f; hitSince = 1.0f;
     for (auto& ps : pitch) ps.prepare (sampleRate);
     pbSmooth = pbWet = pbEnv = pbTarget = pbFast = pbSlow = 0.0f;
     pbHold = 0;
@@ -2320,6 +2350,43 @@ void RipsawAudioProcessor::computeModulation (const AudioBuffer<float>& buffer, 
         src[rip::SrcDrunk] = drunkValue;
     }
 
+    // Draw: 8 drawn envelopes (synced loop, MIDI note or audio hit) and the drawn key curve
+    {
+        if (const int ver = drawVersion.load (std::memory_order_acquire); ver != drawCacheVersion)
+        {
+            const SpinLock::ScopedTryLockType tl (customStateLock);
+            if (tl.isLocked()) { drawCache = drawState; drawCacheVersion = ver; }
+        }
+
+        // audio hit: a fast peak jumping well above the slow average, at most every 70 ms
+        float peak = 0.0f;
+        for (int ch = 0; ch < numCh; ++ch) peak = jmax (peak, buffer.getMagnitude (ch, 0, n));
+        const float sens = p.dwHitSens->load();
+        const float dt = (float) n / (float) sr;
+        hitSince += dt;
+        const bool hit = hitSince > 0.07f && peak > (0.12f - 0.105f * sens) && peak > hitSlow * (2.6f - 1.4f * sens);
+        if (hit) { hitSince = 0.0f; uiDrawHits.fetch_add (1, std::memory_order_relaxed); }
+        hitSlow += (1.0f - std::exp (-dt / (peak > hitSlow ? 0.03f : 0.25f))) * (peak - hitSlow);
+
+        const double beatsThisChunk = (double) n * blockBpm / 60.0 / sr;
+        for (int i = 0; i < rip::kNumDrawEnvs; ++i)
+        {
+            const int trig = (int) p.dwTrig[(size_t) i]->load();
+            const double len = rip::kDrawLenBeats[(size_t) jlimit (0, 7, (int) p.dwLen[(size_t) i]->load())];
+            const float sm = p.dwSmooth[(size_t) i]->load();
+            const float coef = sm <= 0.001f ? 1.0f : 1.0f - std::exp (-(float) n / (sm * sm * 0.12f * (float) sr));
+            const bool fire = (trig == rip::DrawNote && drawNoteTrig) || (trig == rip::DrawHit && hit);
+            auto& run = drawRun[(size_t) i];
+            src[(size_t) (rip::SrcDraw1 + i)] = run.advance (drawCache.env[(size_t) i], trig, len, p.dwLoop[(size_t) i]->load() > 0.5f,
+                                                             ppq, beatsThisChunk, fire, coef);
+            uiDrawPos[(size_t) i].store (run.pos, std::memory_order_relaxed);
+        }
+        drawNoteTrig = false;
+        const float kx = (float) drawLastNote / 127.0f;
+        uiKeyCurveX.store (kx, std::memory_order_relaxed);
+        src[rip::SrcKeyCurve] = drawCache.key.eval (kx);
+    }
+
     src[rip::SrcGate] = gateEnv;
     src[rip::SrcRiser] = uiRise.load();
     src[rip::SrcDropImpact] = dropStudio.uiImpactEnv.load();
@@ -2522,6 +2589,13 @@ void RipsawAudioProcessor::processChunk (AudioBuffer<float>& buffer, MidiBuffer&
     if (blockPpqValid) ppq = blockPpq + (double) chunkStart * ppqPerSample;
     const double ppqBlockStart = ppq;
     uiBpm.store (bpm);
+
+    // note-ons in this slice retrigger MIDI-triggered Draw envelopes and move the key curve
+    for (const auto meta : midi)
+    {
+        const auto msg = meta.getMessage();
+        if (msg.isNoteOn()) { drawNoteTrig = true; drawLastNote = msg.getNoteNumber(); }
+    }
 
     // modulation matrix for this slice
     computeModulation (buffer, numCh, n, ppq);
@@ -4334,7 +4408,7 @@ String RipsawAudioProcessor::getProgramCategory (int index) const
     if (name.startsWith ("Rack:")) return "Rack FX";
     if (name.startsWith ("Loop:") || name.startsWith ("Scatter:")) return "Loop & Granular";
     if (name.startsWith ("Kit:")) return "Drums";
-    for (auto prefix : { "Seq:", "Env:", "Random:", "LFO:", "Gate:", "Macro:", "Drunk:" })
+    for (auto prefix : { "Seq:", "Env:", "Random:", "LFO:", "Gate:", "Macro:", "Drunk:", "Draw:" })
         if (name.startsWith (prefix)) return "Modulation";
     const auto it = cats.find (name);
     return it != cats.end() ? it->second : "More";
@@ -4773,6 +4847,7 @@ void RipsawAudioProcessor::setCurrentProgram (int index)
     setCustomMacros (nextCm);
 
     if (auto* mm = apvts.getParameter ("morphMode")) mm->setValueNotifyingHost (0.0f);
+    resetDrawCurves();   // factory presets use the default drawn shapes
 
     const bool specOnNow = p.fkOn->load() > 0.5f || p.dnOn->load() > 0.5f || p.flOn->load() > 0.5f;
     const bool cbSpecNow = rip::ColourEngine::usesSpectral (getColourParams());
@@ -5498,6 +5573,37 @@ void RipsawAudioProcessor::setCustomLfo (const rip::CustomLfoCurve& c)
     apvts.state.setProperty ("lfoCustom", c.toString(), nullptr);
 }
 
+static juce::Identifier drawKey (int idx)
+{
+    return idx >= rip::kNumDrawEnvs ? juce::Identifier ("drawKey") : juce::Identifier ("drawEnv" + String (idx + 1));
+}
+
+rip::DrawCurve RipsawAudioProcessor::getDrawCurve (int idx) const
+{
+    const SpinLock::ScopedLockType sl (customStateLock);
+    return idx >= rip::kNumDrawEnvs ? drawState.key : drawState.env[(size_t) jlimit (0, rip::kNumDrawEnvs - 1, idx)];
+}
+
+void RipsawAudioProcessor::setDrawCurve (int idx, const rip::DrawCurve& c)
+{
+    idx = jlimit (0, rip::kNumDrawEnvs, idx);
+    {
+        const SpinLock::ScopedLockType sl (customStateLock);
+        (idx == rip::kNumDrawEnvs ? drawState.key : drawState.env[(size_t) idx]) = c;
+    }
+    drawVersion.fetch_add (1, std::memory_order_release);
+    apvts.state.setProperty (drawKey (idx), c.toString(), nullptr);
+}
+
+void RipsawAudioProcessor::resetDrawCurves()
+{
+    rip::DrawState d;
+    { const SpinLock::ScopedLockType sl (customStateLock); drawState = d; }
+    drawVersion.fetch_add (1, std::memory_order_release);
+    for (int i = 0; i <= rip::kNumDrawEnvs; ++i)
+        apvts.state.setProperty (drawKey (i), (i == rip::kNumDrawEnvs ? d.key : d.env[(size_t) i]).toString(), nullptr);
+}
+
 void RipsawAudioProcessor::setCustomGate (const rip::CustomGateGrid& g)
 {
     { const SpinLock::ScopedLockType sl (customStateLock); customGate = g; }
@@ -5530,6 +5636,10 @@ void RipsawAudioProcessor::syncCustomStateToTree()
     apvts.state.setProperty ("drumSeqCustom", s.toString(), nullptr);
     apvts.state.setProperty ("customMacros", cm.toString(), nullptr);
     apvts.state.setProperty ("globalLocks", globalLocks.toBitmask(), nullptr);
+    rip::DrawState d;
+    { const SpinLock::ScopedLockType sl (customStateLock); d = drawState; }
+    for (int i = 0; i <= rip::kNumDrawEnvs; ++i)
+        apvts.state.setProperty (drawKey (i), (i == rip::kNumDrawEnvs ? d.key : d.env[(size_t) i]).toString(), nullptr);
 }
 
 void RipsawAudioProcessor::loadCustomStateFromTree()
@@ -5543,13 +5653,17 @@ void RipsawAudioProcessor::loadCustomStateFromTree()
     s.fromString (apvts.state.getProperty ("drumSeqCustom").toString());
     rip::CustomMacroState cm;
     cm.fromString (apvts.state.getProperty ("customMacros").toString());
+    rip::DrawState dw;   // states saved before the Draw page fall back to the default shapes
+    for (int i = 0; i < rip::kNumDrawEnvs; ++i) dw.env[(size_t) i].fromString (apvts.state.getProperty (drawKey (i)).toString());
+    dw.key.fromString (apvts.state.getProperty (drawKey (rip::kNumDrawEnvs)).toString());
     {
         const SpinLock::ScopedLockType sl (customStateLock);
-        customLfo = l; customGate = g; drumSeq = s; customMacros = cm;
+        customLfo = l; customGate = g; drumSeq = s; customMacros = cm; drawState = dw;
         macroBuiltIn = cm.builtInOn;
         for (int i = 0; i < rip::CustomMacroState::kNumCcSlots; ++i)
             midiCcAtomics[(size_t) i].store (cm.midiCc[(size_t) i], std::memory_order_relaxed);
     }
+    drawVersion.fetch_add (1, std::memory_order_release);
     if (apvts.state.hasProperty ("globalLocks"))
         globalLocks.fromBitmask ((int) apvts.state.getProperty ("globalLocks", 0));
     const File gw (apvts.state.getProperty ("gunWav").toString());

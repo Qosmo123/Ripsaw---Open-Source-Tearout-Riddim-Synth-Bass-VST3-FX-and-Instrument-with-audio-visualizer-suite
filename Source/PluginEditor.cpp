@@ -317,7 +317,7 @@ void RipLookAndFeel::drawButtonText (Graphics& g, TextButton& b, bool highlighte
     g.setFont (font);
     Colour tc = t.ink;
     if (role == "tabOff") tc = highlighted ? t.ink : t.muted;
-    else if (role == "tab") tc = t.ink;
+    else if (role == "tab") tc = t.surface2.getPerceivedBrightness() > 0.6f ? t.bg : t.ink;   // keep text readable on light tab fills
     else if (! b.isEnabled()) tc = t.muted;
     g.setColour (tc.withMultipliedAlpha (b.isEnabled() ? 1.0f : 0.55f));
     const int xIndent = jmin (6, b.getWidth() / 8);
@@ -2776,6 +2776,8 @@ struct ModDragHandle : Component
     String tag;
 };
 
+#include "DrawView.h"
+
 //------------------------------------------------------------------------------
 // Drop & Riser Studio helpers + visuals
 struct DropSlotButton : TextButton
@@ -4664,6 +4666,8 @@ RipsawAudioProcessorEditor::RipsawAudioProcessorEditor (RipsawAudioProcessor& p)
       apPanel (ctx, p.apvts, "AUTO-PAN", &Theme::filter, "apOn"),
       lfo3Panel (ctx, p.apvts, "LFO 3", &Theme::lfo),
       drkPanel (ctx, p.apvts, "DRUNK", &Theme::ott),
+      drawPanel (ctx, p.apvts, "DRAW ENVELOPES", &Theme::lfo),
+      keyPanel (ctx, p.apvts, "KEY CURVE", &Theme::formant),
       dsCtl (ctx, p.apvts, "DROP STUDIO", &Theme::ott, "dsOn"),
       dsTimePanel (ctx, p.apvts, String::fromUTF8 ("BUILD \xe2\x86\x92 DROP TIMELINE"), &Theme::filter),
       dsTonePanel (ctx, p.apvts, "TONE", &Theme::formant, "dsToneOn"),
@@ -5215,6 +5219,24 @@ RipsawAudioProcessorEditor::RipsawAudioProcessorEditor (RipsawAudioProcessor& p)
     drkPanel.addKnob ("drkRate", "Rate");
     drkPanel.addKnob ("drkStep", "Step");
 
+    // ---- page 11: Draw (8 freely drawn envelopes + drawn keytrack curve)
+    drawPanel.setLayout (ModulePanel::Layout::Rack);
+    drawPage = visual (new DrawPage (ctx, proc));
+    drawPanel.setVisual (drawPage);
+    keyPanel.setLayout (ModulePanel::Layout::Rack);
+    {
+        auto* keyEd = new DrawCurveEditor (ctx, proc, true);
+        keyEd->snapDiv = 0;
+        keyPanel.addButton ("RESET", 58, [this, keyEd]
+        {
+            proc.setDrawCurve (rip::kNumDrawEnvs, rip::DrawCurve::keyDefault());
+            proc.pushUndoSnapshot ("Reset Key Curve", false);
+            keyEd->repaint();
+        }, "drawKeyReset");
+        keyPanel.addHeaderItem (new ModDragHandle (ctx, rip::SrcKeyCurve, &Theme::formant, "KC"), 26);
+        keyPanel.setVisual (visual (keyEd));
+    }
+
     // ---- page 8: Drop & Riser Studio
     dsCtl.setLayout (ModulePanel::Layout::Rack, 2);
     dsCtl.setVisual (visual (new StudioControlView (ctx, proc, [this] (const String& msg) { flash (msg); })));
@@ -5656,7 +5678,9 @@ RipsawAudioProcessorEditor::RipsawAudioProcessorEditor (RipsawAudioProcessor& p)
     pageS.getProperties().set ("tip", "pageS");
     pageCol.onClick = [this] { setPage (9); };
     pageCol.getProperties().set ("tip", "pageCol");
-    for (auto* b : { &pageA, &pageB, &pageC, &pageD, &pageE, &pageF, &pageG, &pageH, &pageS, &pageCol }) canvas.addAndMakeVisible (b);
+    pageDraw.onClick = [this] { setPage (10); };
+    pageDraw.getProperties().set ("tip", "pageDraw");
+    for (auto* b : { &pageA, &pageB, &pageC, &pageD, &pageE, &pageF, &pageG, &pageH, &pageS, &pageCol, &pageDraw }) canvas.addAndMakeVisible (b);
 
     // ---- presets & Browser Overlay
     browserOverlay = std::make_unique<PresetBrowserOverlay> (ctx, proc);
@@ -5870,7 +5894,8 @@ std::vector<ModulePanel*> RipsawAudioProcessorEditor::panels()
              &lpPanel, &scPanel, &apPanel, &lfo3Panel, &drkPanel,
              &dsCtl, &dsTimePanel, &dsTonePanel, &dsNoisePanel, &dsRollPanel, &dsFxPanel, &dsImpPanel,
              &synVoicePanel, &synOscAPanel, &synOscBPanel, &synSubNzPanel, &synFiltPanel, &synEnvPanel,
-             &cbCtl, &cbHarmPanel, &cbSpecPanel, &cbModalPanel, &cbVoicePanel, &cbPrismPanel, &cbShaperPanel };
+             &cbCtl, &cbHarmPanel, &cbSpecPanel, &cbModalPanel, &cbVoicePanel, &cbPrismPanel, &cbShaperPanel,
+             &drawPanel, &keyPanel };
 }
 
 std::vector<ModulePanel*> RipsawAudioProcessorEditor::pagePanels (int index)
@@ -5886,17 +5911,18 @@ std::vector<ModulePanel*> RipsawAudioProcessorEditor::pagePanels (int index)
         case 6:  return { &lpPanel, &scPanel, &apPanel };
         case 7:  return { &dsCtl, &dsTimePanel, &dsTonePanel, &dsNoisePanel, &dsRollPanel, &dsFxPanel, &dsImpPanel };
         case 8:  return { &synVoicePanel, &synOscAPanel, &synOscBPanel, &synSubNzPanel, &synFiltPanel, &synEnvPanel };
+        case 10: return { &drawPanel, &keyPanel };
         default: return { &cbCtl, &cbHarmPanel, &cbSpecPanel, &cbModalPanel, &cbVoicePanel, &cbPrismPanel, &cbShaperPanel };
     }
 }
 
 void RipsawAudioProcessorEditor::setPage (int index)
 {
-    page = jlimit (0, 9, index);
-    for (int pg = 0; pg < 10; ++pg)
+    page = jlimit (0, 10, index);
+    for (int pg = 0; pg < 11; ++pg)
         for (auto* s : pagePanels (pg)) s->setVisible (pg == page);
-    TextButton* tabs[] { &pageA, &pageB, &pageC, &pageD, &pageE, &pageF, &pageG, &pageH, &pageS, &pageCol };
-    for (int pg = 0; pg < 10; ++pg)
+    TextButton* tabs[] { &pageA, &pageB, &pageC, &pageD, &pageE, &pageF, &pageG, &pageH, &pageS, &pageCol, &pageDraw };
+    for (int pg = 0; pg < 11; ++pg)
     {
         tabs[pg]->getProperties().set ("role", pg == page ? "tab" : "tabOff");
         tabs[pg]->repaint();
@@ -5951,7 +5977,7 @@ void RipsawAudioProcessorEditor::timerCallback()
         }
     }
 
-    std::array<bool, 10> nextActive {};
+    std::array<bool, 11> nextActive {};
     nextActive[0] = rawOn ("distOn") || rawOn ("dspOn") || rawOn ("combOn") || rawOn ("fmtOn") || rawOn ("filtOn") || rawOn ("phsOn") || rawOn ("ottOn") || rawOn ("gateOn");
     nextActive[1] = rawOn ("pbOn") || rawOn ("fkOn") || rawOn ("dnOn") || rawOn ("flOn") || rawOn ("tpOn") || rawOn ("chOn") || rawOn ("spOn");
     nextActive[2] = gsOn;
@@ -5962,6 +5988,11 @@ void RipsawAudioProcessorEditor::timerCallback()
     nextActive[7] = dsOn;
     nextActive[8] = synOn;
     nextActive[9] = cbOn;
+    for (int i = 0; i < rip::kModSlots && ! nextActive[10]; ++i)
+    {
+        const int src = (int) proc.apvts.getRawParameterValue ("m" + String (i + 1) + "Src")->load();
+        nextActive[10] = src >= rip::SrcDraw1 && src <= rip::SrcKeyCurve;
+    }
     if (nextActive != pageActive)
     {
         pageActive = nextActive;
@@ -6292,12 +6323,12 @@ void RipsawAudioProcessorEditor::openCommandPalette()
     if (performView != nullptr) performView->setVisible (false);
 
     std::vector<CommandEntry> list;
-    static const char* pageTitles[10] {
+    static const char* pageTitles[11] {
         "Page 1: Bass FX", "Page 2: Spectral & Pitch", "Page 3: GunSmith", "Page 4: Drums",
         "Page 5: Modulation", "Page 6: FX Rack", "Page 7: Loop & Scatter", "Page 8: Drop Studio",
-        "Page 9: Bass Synth", "Page 10: Colour Bass"
+        "Page 9: Bass Synth", "Page 10: Colour Bass", "Page 11: Draw"
     };
-    static const char* pageSubs[10] {
+    static const char* pageSubs[11] {
         "Distort, Disperse, Combs, Formant, Wobble, Phase, OTT, Gate",
         "Pitch Bend, Freaky, Smear, Suppress, Tape, Chorus, Space",
         "Transient, Body, Noise, High, User Foley & WAV Export",
@@ -6307,11 +6338,12 @@ void RipsawAudioProcessorEditor::openCommandPalette()
         "Beat Repeat Looper, Spectral Granular Scatter, Auto-Pan",
         "Modular Riser, Gap FX, Beat-1 Drop Sound Bounce & Auto-Morph",
         "Dual-Osc 24-Wavetable Bass Synth, Sub, Noise & Dual Filters",
-        "Harmonic Spectral Pitchmap & Zero-Latency Modal Resonator"
+        "Harmonic Spectral Pitchmap & Zero-Latency Modal Resonator",
+        "8 Freely Drawn Envelopes (Sync, MIDI Note, Audio Hit) & Drawn Key Curve"
     };
-    for (int i = 0; i < 10; ++i)
+    for (int i = 0; i < 11; ++i)
     {
-        const String sc = String ((i + 1) % 10);
+        const String sc = i < 10 ? String ((i + 1) % 10) : String ("D");
         list.push_back ({ "PAGE", pageTitles[i], pageSubs[i], sc, [this, i] { setPage (i); } });
     }
 
@@ -6804,15 +6836,15 @@ void RipsawAudioProcessorEditor::paint (Graphics& g)
 
     // Segmented page tab rail + active-module pips
     {
-        const Rectangle<float> rail ((float) pageA.getX() - 4.0f, 12.0f, (float) (pageCol.getRight() - pageA.getX()) + 8.0f, 36.0f);
+        const Rectangle<float> rail ((float) pageA.getX() - 4.0f, 12.0f, (float) (pageCol.getRight() - pageA.getX()) + 8.0f, 36.0f);   // pageCol is the right-most tab
         const float rad = jmin (t.radius * 0.6f, 9.0f);
         g.setColour (t.frosted ? t.card.withAlpha (0.50f) : t.card);
         g.fillRoundedRectangle (rail, rad);
         g.setColour (t.line);
         g.drawRoundedRectangle (rail.reduced (0.5f), rad, 1.0f);
 
-        TextButton* tabs[] { &pageA, &pageB, &pageC, &pageD, &pageE, &pageF, &pageG, &pageH, &pageS, &pageCol };
-        for (int i = 0; i < 10; ++i)
+        TextButton* tabs[] { &pageA, &pageB, &pageC, &pageD, &pageE, &pageF, &pageG, &pageH, &pageS, &pageCol, &pageDraw };
+        for (int i = 0; i < 11; ++i)
         {
             if (pageActive[(size_t) i])
             {
@@ -6997,7 +7029,7 @@ void RipsawAudioProcessorEditor::layoutCanvas()
     // header: wordmark + segmented 10-tab rail on left, grouped toolbars on right
     int tx = 166;
     for (auto [b, w] : std::initializer_list<std::pair<TextButton*, int>> {
-             { &pageA, 62 }, { &pageB, 70 }, { &pageC, 74 }, { &pageD, 54 }, { &pageE, 42 }, { &pageF, 46 }, { &pageG, 46 }, { &pageH, 88 }, { &pageS, 52 }, { &pageCol, 60 } })
+             { &pageA, 62 }, { &pageB, 70 }, { &pageC, 74 }, { &pageD, 54 }, { &pageE, 42 }, { &pageDraw, 46 }, { &pageF, 46 }, { &pageG, 46 }, { &pageH, 88 }, { &pageS, 52 }, { &pageCol, 60 } })
     {
         b->setBounds (tx, 16, w, 28);
         tx += w + 2;
@@ -7148,6 +7180,14 @@ void RipsawAudioProcessorEditor::layoutCanvas()
         drkPanel.setBounds (col2);
         a.removeFromLeft (gap);
         matrixPanel.setBounds (a);
+    }
+
+    // page 11: draw envelopes | key curve
+    {
+        auto a = area;
+        keyPanel.setBounds (a.removeFromRight (520));
+        a.removeFromRight (gap);
+        drawPanel.setBounds (a);
     }
 
     // page 7: looper | scatter | auto-pan

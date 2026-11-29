@@ -8,7 +8,7 @@ feature ideas come from the usual tearout toolkit.
 
 ## Layout
 
-- **Header**: page tabs (BASS FX / SPECTRAL / GUNSMITH / DRUMS / MOD / RACK / LOOP), Forge style + FORGE + MUTATE, theme,
+- **Header**: page tabs (BASS FX / SPECTRAL / GUNSMITH / DRUMS / MOD / DRAW / RACK / LOOP / DROP STUDIO / SYNTH / COLOUR), Forge style + FORGE + MUTATE, theme,
   A/B compare, SAVE, and the categorised preset menu.
 - **Macro row**: six macros and the in/out meters.
 - **Centre**: the liquid visualizer, with LFO 1 and Drop Tools on its left and LFO 2, Master and Riser on its right.
@@ -137,7 +137,7 @@ ROLL ALL, Level, and a drum clipper with **Clip** and **Knee**. Drums play only 
 - **Tip bar**: hover any control for a plain-language explanation and suggested settings. Small knobs show
   their value in place of their name while you hover or drag.
 
-749 factory presets across 18 categories. Among them is a modern tearout pack: a clean, loud sub under heavy mids that never stop moving (talking formants, choppy gates, metallic combs, ring-mod grit, pitch dives, wook whistles and mainstage yoi). The window is resizable (drag the corner); the size is remembered.
+757 factory presets across 18 categories. Among them is a modern tearout pack: a clean, loud sub under heavy mids that never stop moving (talking formants, choppy gates, metallic combs, ring-mod grit, pitch dives, wook whistles and mainstage yoi). The window is resizable (drag the corner); the size is remembered.
 
 ## Page 5: MOD (modulation)
 
@@ -199,6 +199,18 @@ and mix, Looper fade and mix, and Auto-Pan depth are new mod destinations (54 in
 Ocean, Aurora, Toxic, Vaporwave, Blood Moon, Glacier, Royal, Sunset, Bioluminescent, Silver and Rainbow.
 
 ![Particle colour themes](screenshot-particle-themes.png)
+
+## DRAW page (drawable envelopes and key curve)
+
+**8 Draw envelopes.** Draw any shape you like. You're not limited to attack-decay-sustain-release. Each one is a mod source (**Draw 1–8**) with a drag handle (D1–D8), so drop it on any knob.
+- **Editing:** click to add a point, drag to move it, double-click to delete. Alt-drag a segment to bend it into a fast or slow curve, and Shift-drag (or turn on **PENCIL**) to draw freehand. Hold Ctrl while dragging to place points off the grid.
+- **Right-click menu:** starting shapes (Pluck, Swell, Ramp, Triangle, Stairs, Bounce, Wobble, Chop and more), snap grid, flip, reverse, copy/paste and reset.
+- **Trigger:** **Sync Loop** follows the song position. **MIDI Note** restarts on every note-on. **Audio Hit** restarts on transients in the incoming audio, so a drawn shape can follow your drums or plucks without any MIDI. Set how easily hits fire with **Audio Hit Sensitivity**.
+- **Length:** 1/16 to 8 bars, locked to tempo. **Loop** keeps a note- or hit-triggered shape cycling. **Smooth** rounds off steps so they don't click.
+
+**Key curve.** Draw how the last played MIDI note maps to a level. It's a mod source called **MIDI: Key Curve**, with the KC handle.
+
+Draw curves are saved with your project and with user presets. Factory presets reset them to the default shapes. The 8 **Draw:** presets (in Modulation) are ready-made examples.
 
 ## 4K Visualizers (GOO, PARTICLES, INK, MYCELIUM, BIOLUME, AETHER)
 

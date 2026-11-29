@@ -12,14 +12,17 @@ constexpr int kSeqSteps = 16;
 enum ModSource { SrcOff = 0, SrcLfo1, SrcLfo2, SrcSeq, SrcEnv, SrcRandom, SrcGate, SrcRiser,
                  SrcFilth, SrcWub, SrcSpread, SrcSpace, SrcCrush, SrcChaos, SrcLfo3, SrcDrunk,
                  SrcSynEnv2, SrcSynEnv3, SrcVel, SrcKeyTrack, SrcModWheel, SrcAftertouch,
-                 SrcPerfX, SrcPerfY, SrcDropImpact, NumModSources };
+                 SrcPerfX, SrcPerfY, SrcDropImpact,
+                 SrcDraw1, SrcDraw2, SrcDraw3, SrcDraw4, SrcDraw5, SrcDraw6, SrcDraw7, SrcDraw8, SrcKeyCurve,
+                 NumModSources };
 
 inline const juce::StringArray& modSourceNames()
 {
     static const juce::StringArray names { "Off", "LFO 1", "LFO 2", "Step Seq", "Envelope", "Random", "Gate", "Riser",
                                            "Macro: Filth", "Macro: Wub", "Macro: Spread", "Macro: Space", "Macro: Crush", "Macro: Chaos", "LFO 3", "Drunk",
                                            "Synth: Env 2", "Synth: Env 3", "MIDI: Velocity", "MIDI: Keytrack", "MIDI: Mod Wheel", "MIDI: Aftertouch",
-                                           "XY Pad: X", "XY Pad: Y", "Studio: Impact" };
+                                           "XY Pad: X", "XY Pad: Y", "Studio: Impact",
+                                           "Draw 1", "Draw 2", "Draw 3", "Draw 4", "Draw 5", "Draw 6", "Draw 7", "Draw 8", "MIDI: Key Curve" };
     return names;
 }
 

@@ -25,6 +25,10 @@ struct SynthParams
     int fmOs = 0;           // 0 Off, 1 2x, 2 4x FM/warp oversampling
     float drift = 0.0f;     // 0..1 analog pitch & filter drift
     bool mpeOn = false;     // MPE per-channel bend / slide (CC74) / aftertouch
+    int glideMode = 0;      // 0 Last Note, 1 Voice Lead (each new note slides from the nearest note of the last chord), 2 Rise, 3 Dive
+    int engine = 0;         // voice character: 0 Clean, 1 Analog, 2 Digital, 3 Tube, 4 Fold, 5 Grit, 6 Crushed
+    float engAmt = 0.5f;
+    struct BandEnv { bool on = false; float loDec = 3.0f, loSus = 1.0f, miDec = 0.7f, miSus = 0.6f, hiDec = 0.18f, hiSus = 0.15f; } band;  // seconds / 0..1
 
     // OSC A & B
     struct Osc
@@ -1218,6 +1222,10 @@ public:
                     vl = autoL + toAL + toBL;
                     vr = autoR + toAR + toBR;
                 }
+                if (sp.band.on && isVoiceActive) applyBandEnv (v, sp.band, vl, vr, fsr);
+                if (sp.engine > 0) applyEngine (v, sp.engine, sp.engAmt, vl, vr, fsr);
+                v.bandT += 1.0f / fsr;
+
                 vl += dirL;
                 vr += dirR;
 
@@ -1242,6 +1250,10 @@ private:
         float targetMidi = 45.0f, curMidi = 45.0f, velGain = 1.0f;
         float voicePb = 0.0f, voiceSlide = 0.0f, voicePress = 0.0f, voiceSeed = 0.0f;
         float driftPhase = 0.0f, driftVal = 0.0f;
+        float bandT = 0.0f;                                   // seconds since note-on, for the 3-band amp envelope
+        std::array<float, 4> bandLp {};                       // band split states: L low, R low, L mid, R mid
+        std::array<float, 2> engLp {}, engDc {}, engDcIn {}, engHold {};
+        int engCount = 0;
         uint32_t age = 0;
         std::array<float, kMaxUni> phA {}, phB {};
         float phSub = 0.0f, pinkZ = 0.0f;
@@ -1253,7 +1265,8 @@ private:
         void reset() noexcept
         {
             note = -1; midiChannel = 1; targetMidi = curMidi = 45.0f; velGain = 1.0f; age = 0;
-            voicePb = voiceSlide = voicePress = driftPhase = driftVal = 0.0f;
+            voicePb = voiceSlide = voicePress = driftPhase = driftVal = bandT = 0.0f;
+            bandLp.fill (0.0f); engLp.fill (0.0f); engDc.fill (0.0f); engDcIn.fill (0.0f); engHold.fill (0.0f); engCount = 0;
             phA.fill (0.0f); phB.fill (0.0f); phSub = 0.0f; pinkZ = 0.0f; nzPh = 0.0;
             e1.reset(); e2.reset(); e3.reset();
             filtA.reset(); filtB.reset(); nzSvf.reset();
@@ -1265,6 +1278,119 @@ private:
     {
         rngState = rngState * 1664525u + 1013904223u;
         return (float) (rngState >> 8) * (1.0f / 16777216.0f);
+    }
+
+    // 3-band amp envelope: low, mid and high each fade from full level to their own sustain
+    // at their own speed (splits at 180 Hz and 1.8 kHz; the bands sum back to the input when flat)
+    static void applyBandEnv (Voice& v, const SynthParams::BandEnv& b, float& l, float& r, float fsr) noexcept
+    {
+        const float cLo = 1.0f - std::exp (-kTwoPi * 180.0f / fsr);
+        const float cMi = 1.0f - std::exp (-kTwoPi * 1800.0f / fsr);
+        auto gain = [&] (float dec, float sus) { return sus + (1.0f - sus) * std::exp (-v.bandT / std::max (0.005f, dec)); };
+        const float gL = gain (b.loDec, b.loSus), gM = gain (b.miDec, b.miSus), gH = gain (b.hiDec, b.hiSus);
+        float* ch[2] { &l, &r };
+        for (int c = 0; c < 2; ++c)
+        {
+            const float x = *ch[c];
+            float& lo = v.bandLp[(size_t) c];
+            float& lm = v.bandLp[(size_t) (c + 2)];
+            lo += cLo * (x - lo);
+            const float rest = x - lo;
+            lm += cMi * (rest - lm);
+            const float hi = rest - lm;
+            *ch[c] = lo * gL + lm * gM + hi * gH;
+        }
+    }
+
+    // Voice engines: a character stage on every voice, so chords keep their own grit
+    static void applyEngine (Voice& v, int engine, float a, float& l, float& r, float fsr) noexcept
+    {
+        a = std::clamp (a, 0.0f, 1.0f);
+        if (engine == 6)   // Crushed: per-voice sample-rate reduction
+        {
+            const int hold = 1 + (int) (a * a * 24.0f);
+            if (v.engCount <= 0) { v.engHold[0] = l; v.engHold[1] = r; v.engCount = hold; }
+            --v.engCount;
+            l = v.engHold[0]; r = v.engHold[1];
+            return;
+        }
+        float* ch[2] { &l, &r };
+        for (int c = 0; c < 2; ++c)
+        {
+            const float x = *ch[c];
+            float y = x;
+            switch (engine)
+            {
+                case 1: // Analog: warm soft clip, gently darkened
+                {
+                    const float d = 1.0f + 3.0f * a;
+                    y = std::tanh (x * d) / std::tanh (d);
+                    const float cf = 1.0f - std::exp (-kTwoPi * (14000.0f - 9000.0f * a) / fsr);
+                    v.engLp[(size_t) c] += cf * (y - v.engLp[(size_t) c]);
+                    y = v.engLp[(size_t) c];
+                    break;
+                }
+                case 2: // Digital: hard edge plus fewer bits
+                {
+                    const float d = 1.0f + 5.0f * a;
+                    y = std::clamp (x * d, -1.0f, 1.0f);
+                    const float steps = std::exp2 (12.0f - 8.5f * a);
+                    y = std::round (y * steps) / steps;
+                    break;
+                }
+                case 3: // Tube: uneven (2nd-harmonic) saturation
+                {
+                    const float d = 1.0f + 4.0f * a;
+                    const float t = std::tanh (x * d);
+                    y = std::tanh (t + 0.45f * a * t * t) * 0.9f;
+                    break;
+                }
+                case 4: // Fold: sine wavefolder
+                {
+                    const float d = 1.0f + 6.0f * a;
+                    y = std::sin (std::clamp (x * d, -8.0f, 8.0f) * 1.5707963f) * 0.85f;
+                    break;
+                }
+                case 5: // Grit: blend in a rectified (octave-up) layer
+                {
+                    const float d = 1.0f + 3.0f * a;
+                    const float t = std::tanh (x * d);
+                    y = t * (1.0f - 0.55f * a) + (std::abs (t) - 0.5f) * 0.9f * a;
+                    break;
+                }
+                default: break;
+            }
+            if (engine == 3 || engine == 5)   // DC blocker for the uneven engines
+            {
+                const float hp = y - v.engDcIn[(size_t) c] + 0.9975f * v.engDc[(size_t) c];
+                v.engDcIn[(size_t) c] = y;
+                v.engDc[(size_t) c] = hp;
+                y = hp;
+            }
+            *ch[c] = y;
+        }
+    }
+
+    // where a new note's glide starts
+    float glideStart (int midiNote, const SynthParams& sp, const Voice* skip) const noexcept
+    {
+        switch (sp.glideMode)
+        {
+            case 1: // Voice Lead: nearest pitch among the most recently used voices (the last chord)
+            {
+                float best = lastMonoMidi, bestD = 1.0e9f;
+                for (const auto& o : voices)
+                {
+                    if (&o == skip || o.age == 0 || o.age + (uint32_t) kMaxVoices < ageCounter) continue;
+                    const float d = std::abs (o.curMidi - (float) midiNote);
+                    if (d < bestD && d > 0.01f) { bestD = d; best = o.curMidi; }
+                }
+                return best;
+            }
+            case 2: return (float) midiNote - 12.0f;
+            case 3: return (float) midiNote + 12.0f;
+            default: return lastMonoMidi;
+        }
     }
 
     void handleNoteOn (int midiNote, float velocity, const SynthParams& sp, int mCh = 1) noexcept
@@ -1301,7 +1427,8 @@ private:
             {
                 if (! alreadyHeld)
                 {
-                    v.curMidi = sp.glideMs > 0.1f ? lastMonoMidi : (float) midiNote;
+                    v.curMidi = sp.glideMs > 0.1f ? (sp.glideMode >= 2 ? glideStart (midiNote, sp, nullptr) : lastMonoMidi) : (float) midiNote;
+                    v.bandT = 0.0f;
                     initOscPhases (v);
                 }
                 v.e1.noteOn (false); v.e2.noteOn (false); v.e3.noteOn (true);
@@ -1323,7 +1450,9 @@ private:
         pick->note = midiNote;
         pick->midiChannel = mCh;
         pick->targetMidi = (float) midiNote;
-        pick->curMidi = sp.glideMs > 0.5f ? lastMonoMidi : (float) midiNote;
+        pick->curMidi = sp.glideMs > 0.5f ? glideStart (midiNote, sp, pick) : (float) midiNote;
+        pick->bandT = 0.0f;
+        pick->bandLp.fill (0.0f); pick->engLp.fill (0.0f); pick->engDc.fill (0.0f); pick->engDcIn.fill (0.0f); pick->engCount = 0;
         pick->velGain = vg;
         pick->voicePb = pick->voiceSlide = pick->voicePress = 0.0f;
         pick->age = ++ageCounter;

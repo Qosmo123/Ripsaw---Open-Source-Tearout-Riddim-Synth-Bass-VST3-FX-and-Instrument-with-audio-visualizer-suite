@@ -1,5 +1,5 @@
 #pragma once
-// Draw page UI: 8 drawable envelopes and a drawable keytrack curve.
+// Draw page UI: 12 drawable envelopes and a drawable keytrack curve.
 // Included from PluginEditor.cpp (uses Visual, drawWell, param and ModDragHandle from there).
 
 //------------------------------------------------------------------------------
@@ -358,7 +358,7 @@ struct DrawCurveEditor : Visual
 };
 
 //------------------------------------------------------------------------------
-// One of the 8 envelope selector tabs: number, mini curve, live level bar.
+// One of the 12 envelope selector tabs: number, mini curve, live level bar.
 struct DrawTab : Component
 {
     DrawTab (UiContext& c, RipsawAudioProcessor& p, int index) : ctx (c), proc (p), idx (index)
@@ -386,7 +386,7 @@ struct DrawTab : Component
         // is it routed anywhere?
         bool routed = false;
         for (int i = 0; i < rip::kModSlots && ! routed; ++i)
-            routed = (int) proc.apvts.getRawParameterValue ("m" + String (i + 1) + "Src")->load() == rip::SrcDraw1 + idx;
+            routed = (int) proc.apvts.getRawParameterValue ("m" + String (i + 1) + "Src")->load() == rip::drawSource (idx);
 
         auto inner = r.reduced (5.0f, 3.0f);
         auto top = inner.removeFromTop (13.0f);
@@ -412,7 +412,7 @@ struct DrawTab : Component
         }
         g.setColour (selected ? col : col.withAlpha (0.6f));
         g.strokePath (p, PathStrokeType (1.3f));
-        const float v = jlimit (0.0f, 1.0f, proc.uiModSrc[(size_t) (rip::SrcDraw1 + idx)].load());
+        const float v = jlimit (0.0f, 1.0f, proc.uiModSrc[(size_t) rip::drawSource (idx)].load());
         g.setColour (t.ink.withAlpha (0.08f));
         g.fillRect (bar);
         g.setColour (t.pump);
@@ -436,7 +436,7 @@ struct DrawPage : Visual
             auto* tab = tabs.add (new DrawTab (c, p, i));
             tab->onSelect = [this] (int idx) { select (idx); };
             addAndMakeVisible (tab);
-            auto* h = handles.add (new ModDragHandle (c, rip::SrcDraw1 + i, &Theme::lfo, "D" + String (i + 1)));
+            auto* h = handles.add (new ModDragHandle (c, rip::drawSource (i), &Theme::lfo, "D" + String (i + 1)));
             addChildComponent (h);
         }
         addAndMakeVisible (editor);
@@ -534,11 +534,11 @@ struct DrawPage : Visual
     {
         auto r = getLocalBounds();
         auto tabRow = r.removeFromTop (44);
-        const int tw = (tabRow.getWidth() - 7 * 6) / rip::kNumDrawEnvs;
+        const int tw = (tabRow.getWidth() - (rip::kNumDrawEnvs - 1) * 5) / rip::kNumDrawEnvs;
         for (int i = 0; i < rip::kNumDrawEnvs; ++i)
         {
             tabs[i]->setBounds (tabRow.removeFromLeft (tw));
-            tabRow.removeFromLeft (6);
+            tabRow.removeFromLeft (5);
         }
         r.removeFromTop (8);
 
@@ -575,4 +575,114 @@ struct DrawPage : Visual
     std::unique_ptr<AudioProcessorValueTreeState::SliderAttachment> smAtt, hitAtt;
     int sel = 0, lastHits = 0;
     float hitFlash = 0.0f;
+};
+
+//------------------------------------------------------------------------------
+// The last played note as a one-shot: drag it straight onto a DAW track, or click to save it.
+struct OneShotTile : Visual
+{
+    OneShotTile (UiContext& c, RipsawAudioProcessor& p) : Visual (c, p)
+    {
+        setInterceptsMouseClicks (true, false);
+        getProperties().set ("tip", "oneShot");
+        setMouseCursor (MouseCursor::DraggingHandCursor);
+    }
+
+    void tick() override
+    {
+        const int v = proc.uiOneShotVersion.load();
+        if (v != version)
+        {
+            version = v;
+            RipsawAudioProcessor::OneShot o;
+            if (proc.getLastOneShot (o))
+            {
+                shot = std::move (o);
+                peaks.assign (240, 0.0f);
+                const int n = shot.audio.getNumSamples();
+                for (int i = 0; i < (int) peaks.size(); ++i)
+                {
+                    const int a = i * n / (int) peaks.size();
+                    const int b = jmin (n, jmax (a + 1, (i + 1) * n / (int) peaks.size()));
+                    if (b > a) peaks[(size_t) i] = jmax (shot.audio.getMagnitude (0, a, b - a), shot.audio.getMagnitude (1, a, b - a));
+                }
+            }
+        }
+        repaint();
+    }
+
+    bool hasShot() const { return shot.audio.getNumSamples() > 1; }
+
+    File writeShot (const File& folder) const
+    {
+        folder.createDirectory();
+        const auto f = folder.getNonexistentChildFile ("Ripsaw " + RipsawAudioProcessor::noteName (shot.note)
+                                                       + " " + Time::getCurrentTime().formatted ("%H%M%S"), ".wav", false);
+        std::unique_ptr<OutputStream> stream = f.createOutputStream();
+        if (stream == nullptr) return {};
+        WavAudioFormat wav;
+        auto writer = wav.createWriterFor (stream, AudioFormatWriterOptions{}.withSampleRate (shot.sampleRate).withNumChannels (2).withBitsPerSample (24));
+        if (writer == nullptr || ! writer->writeFromAudioSampleBuffer (shot.audio, 0, shot.audio.getNumSamples())) return {};
+        return f;
+    }
+
+    void mouseDrag (const MouseEvent& e) override
+    {
+        if (dragged || ! hasShot() || e.getDistanceFromDragStart() < 6) return;
+        dragged = true;
+        const auto f = writeShot (File::getSpecialLocation (File::tempDirectory).getChildFile ("Ripsaw One-Shots"));
+        if (f.existsAsFile())
+            DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this);
+    }
+
+    void mouseUp (const MouseEvent& e) override
+    {
+        if (! dragged && hasShot() && ! e.mouseWasDraggedSinceMouseDown())
+        {
+            const auto f = writeShot (File::getSpecialLocation (File::userDocumentsDirectory).getChildFile ("Ripsaw").getChildFile ("One-Shots"));
+            if (f.existsAsFile()) { savedAt = Time::getMillisecondCounterHiRes(); f.revealToUser(); }
+        }
+        dragged = false;
+    }
+
+    void paint (Graphics& g) override
+    {
+        const auto& t = ctx.theme;
+        auto r = getLocalBounds().toFloat();
+        drawWell (g, r, t);
+        auto in = r.reduced (8.0f, 5.0f);
+        auto label = in.removeFromLeft (156.0f);
+        in.removeFromLeft (6.0f);
+        g.setFont (t.monoFont (10.0f, true));
+        if (! hasShot())
+        {
+            g.setColour (t.muted);
+            g.drawFittedText ("ONE-SHOT\nplay a MIDI note", label.toNearestInt(), Justification::centredLeft, 2);
+            return;
+        }
+        const bool recent = Time::getMillisecondCounterHiRes() - savedAt < 2500.0;
+        g.setColour (isMouseOver() ? t.pump : t.ink);
+        g.drawFittedText ((recent ? String ("SAVED TO DOCUMENTS") : String ("DRAG NOTE TO DAW")) + "\n"
+                              + RipsawAudioProcessor::noteName (shot.note) + "  "
+                              + String ((double) shot.audio.getNumSamples() / shot.sampleRate, 2) + " s",
+                          label.toNearestInt(), Justification::centredLeft, 2);
+        const auto col = t.distort();
+        const float mid = in.getCentreY(), half = in.getHeight() * 0.5f;
+        const float w = in.getWidth() / (float) jmax ((size_t) 1, peaks.size());
+        g.setColour (col.withAlpha (0.85f));
+        for (size_t i = 0; i < peaks.size(); ++i)
+        {
+            const float h = jmax (0.6f, jmin (1.0f, peaks[i]) * half);
+            g.fillRect (in.getX() + (float) i * w, mid - h, jmax (1.0f, w - 0.4f), h * 2.0f);
+        }
+    }
+
+    void mouseEnter (const MouseEvent&) override { repaint(); }
+    void mouseExit (const MouseEvent&) override { repaint(); }
+
+    RipsawAudioProcessor::OneShot shot;
+    std::vector<float> peaks;
+    int version = -1;
+    bool dragged = false;
+    double savedAt = -1.0e9;
 };

@@ -14,6 +14,7 @@ enum ModSource { SrcOff = 0, SrcLfo1, SrcLfo2, SrcSeq, SrcEnv, SrcRandom, SrcGat
                  SrcSynEnv2, SrcSynEnv3, SrcVel, SrcKeyTrack, SrcModWheel, SrcAftertouch,
                  SrcPerfX, SrcPerfY, SrcDropImpact,
                  SrcDraw1, SrcDraw2, SrcDraw3, SrcDraw4, SrcDraw5, SrcDraw6, SrcDraw7, SrcDraw8, SrcKeyCurve,
+                 SrcDraw9, SrcDraw10, SrcDraw11, SrcDraw12,
                  NumModSources };
 
 inline const juce::StringArray& modSourceNames()
@@ -22,12 +23,16 @@ inline const juce::StringArray& modSourceNames()
                                            "Macro: Filth", "Macro: Wub", "Macro: Spread", "Macro: Space", "Macro: Crush", "Macro: Chaos", "LFO 3", "Drunk",
                                            "Synth: Env 2", "Synth: Env 3", "MIDI: Velocity", "MIDI: Keytrack", "MIDI: Mod Wheel", "MIDI: Aftertouch",
                                            "XY Pad: X", "XY Pad: Y", "Studio: Impact",
-                                           "Draw 1", "Draw 2", "Draw 3", "Draw 4", "Draw 5", "Draw 6", "Draw 7", "Draw 8", "MIDI: Key Curve" };
+                                           "Draw 1", "Draw 2", "Draw 3", "Draw 4", "Draw 5", "Draw 6", "Draw 7", "Draw 8", "MIDI: Key Curve",
+                                           "Draw 9", "Draw 10", "Draw 11", "Draw 12" };
     return names;
 }
 
 // true when the source swings both ways (-1..1); the others run 0..1
 inline bool modSourceBipolar (int s) { return s == SrcLfo1 || s == SrcLfo2 || s == SrcRandom || s == SrcLfo3 || s == SrcDrunk || s == SrcKeyTrack; }
+
+// Draw envelope i (0-based) as a mod source. Draw 9-12 came later, so they sit after the key curve.
+inline int drawSource (int i) { return i < 8 ? SrcDraw1 + i : SrcDraw9 + (i - 8); }
 
 struct ModDest { const char* id; const char* name; };
 

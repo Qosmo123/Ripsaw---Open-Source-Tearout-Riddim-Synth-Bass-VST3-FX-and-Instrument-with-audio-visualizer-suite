@@ -4,12 +4,12 @@
 #include <algorithm>
 #include <cmath>
 
-// Drawable modulation: 8 freely drawn envelopes and a drawn keytrack curve.
+// Drawable modulation: 12 freely drawn envelopes and a drawn keytrack curve.
 // A curve is a list of points (x 0..1 across the length, y 0..1 level) joined by
 // segments that can each be bent into a fast or slow curve.
 namespace rip
 {
-constexpr int kNumDrawEnvs = 8;
+constexpr int kNumDrawEnvs = 12;
 
 struct DrawCurve
 {
@@ -115,11 +115,11 @@ struct DrawCurve
 
     //--------------------------------------------------------------------------
     // ready-made shapes, used as defaults and from the editor's shape menu
-    enum Shape { Pluck = 0, Swell, RampDown, Triangle, Stairs, Bounce, Wobble, Chop, RampUp, Flat, NumShapes };
+    enum Shape { Pluck = 0, Swell, RampDown, Triangle, Stairs, Bounce, Wobble, Chop, RampUp, Flat, DoubleHit, Wave, Scatter, NumShapes };
 
     static const juce::StringArray& shapeNames()
     {
-        static const juce::StringArray n { "Pluck", "Swell", "Ramp Down", "Triangle", "Stairs", "Bounce", "Wobble", "Chop", "Ramp Up", "Flat" };
+        static const juce::StringArray n { "Pluck", "Swell", "Ramp Down", "Triangle", "Stairs", "Bounce", "Wobble", "Chop", "Ramp Up", "Flat", "Double Hit", "Wave", "Scatter" };
         return n;
     }
 
@@ -167,6 +167,17 @@ struct DrawCurve
                 break;
             }
             case RampUp:   add (0, 0, 0.35f); add (1, 1); break;
+            case DoubleHit: add (0, 0); add (0.01f, 1, -0.7f); add (0.5f, 0.05f); add (0.51f, 0.8f, -0.7f); add (1, 0); break;
+            case Wave:
+                for (int i = 0; i <= 4; ++i) add (i * 0.25f, (i % 2 == 0) ? 0.5f : (i == 1 ? 1.0f : 0.0f), (i % 2 == 0) ? -0.45f : 0.45f);
+                break;
+            case Scatter:
+            {
+                static const float lv[16] { 0.9f, 0.2f, 0.6f, 0.0f, 1.0f, 0.4f, 0.75f, 0.1f, 0.55f, 0.95f, 0.3f, 0.7f, 0.05f, 0.85f, 0.45f, 0.15f };
+                for (int i = 0; i < 16; ++i) { add (i / 16.0f, lv[i]); add (i / 16.0f + 0.0624f, lv[i]); }
+                c.pts[(size_t) (c.count - 1)].x = 1.0f;
+                break;
+            }
             default:       add (0, 0.5f); add (1, 0.5f); break;
         }
         c.sanitise();
@@ -176,7 +187,7 @@ struct DrawCurve
     // each of the 8 envelopes starts from a different shape
     static DrawCurve envDefault (int env)
     {
-        static const int ids[kNumDrawEnvs] { Pluck, Swell, RampDown, Triangle, Stairs, Bounce, Wobble, Chop };
+        static const int ids[kNumDrawEnvs] { Pluck, Swell, RampDown, Triangle, Stairs, Bounce, Wobble, Chop, RampUp, DoubleHit, Wave, Scatter };
         return make (ids[std::clamp (env, 0, kNumDrawEnvs - 1)]);
     }
 

@@ -202,13 +202,20 @@ Ocean, Aurora, Toxic, Vaporwave, Blood Moon, Glacier, Royal, Sunset, Bioluminesc
 
 ## DRAW page (drawable envelopes and key curve)
 
-**8 Draw envelopes.** Draw any shape you like. You're not limited to attack-decay-sustain-release. Each one is a mod source (**Draw 1–8**) with a drag handle (D1–D8), so drop it on any knob.
+**12 Draw envelopes.** Draw any shape you like. You're not limited to attack-decay-sustain-release. Each one is a mod source (**Draw 1–12**) with a drag handle (D1–D12), so drop it on any knob.
 - **Editing:** click to add a point, drag to move it, double-click to delete. Alt-drag a segment to bend it into a fast or slow curve, and Shift-drag (or turn on **PENCIL**) to draw freehand. Hold Ctrl while dragging to place points off the grid.
-- **Right-click menu:** starting shapes (Pluck, Swell, Ramp, Triangle, Stairs, Bounce, Wobble, Chop and more), snap grid, flip, reverse, copy/paste and reset.
+- **Right-click menu:** starting shapes (Pluck, Swell, Ramp, Triangle, Stairs, Bounce, Wobble, Chop, Double Hit, Wave, Scatter and more), snap grid, flip, reverse, copy/paste and reset.
 - **Trigger:** **Sync Loop** follows the song position. **MIDI Note** restarts on every note-on. **Audio Hit** restarts on transients in the incoming audio, so a drawn shape can follow your drums or plucks without any MIDI. Set how easily hits fire with **Audio Hit Sensitivity**.
 - **Length:** 1/16 to 8 bars, locked to tempo. **Loop** keeps a note- or hit-triggered shape cycling. **Smooth** rounds off steps so they don't click.
 
 **Key curve.** Draw how the last played MIDI note maps to a level. It's a mod source called **MIDI: Key Curve**, with the KC handle.
+
+**Character panel** (for the bass synth; turn the synth on from the SYNTH page):
+- **Engine:** seven voice characters applied to every voice separately, so chords keep their own grit: Clean, Analog, Digital, Tube, Fold, Grit and Crushed. **Character** sets how strong it is.
+- **Glide Mode:** **Last Note** slides from the previous note. **Voice Lead** is a polyphonic glide: each note of a new chord slides from the nearest note of the last chord. **Rise** and **Dive** slide in from an octave below or above.
+- **3-Band amp envelope:** the low, mid and high bands of every note get their own decay and sustain, so a sub can hold while the top plucks away.
+- **DNA:** mutates the synth voice and all drawn curves around the current sound. **DNA Amt** sets how far it strays. Press it again to explore more variations, and use Undo to go back.
+- **One-shot export:** every MIDI note you play is captured with all effects applied. Drag the tile straight onto a DAW track, or click it to save the WAV to `Documents\Ripsaw\One-Shots`.
 
 Draw curves are saved with your project and with user presets. Factory presets reset them to the default shapes. The 8 **Draw:** presets (in Modulation) are ready-made examples.
 

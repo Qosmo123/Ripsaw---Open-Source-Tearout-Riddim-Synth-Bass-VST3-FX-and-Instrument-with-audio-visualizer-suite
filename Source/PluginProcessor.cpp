@@ -1501,7 +1501,7 @@ AudioProcessorValueTreeState::ParameterLayout RipsawAudioProcessor::createLayout
     addF ("drkRate", "Drunk Rate", skewed (0.1f, 20.0f, 2.0f), 2.0f, fmtRate);
     addF ("drkStep", "Drunk Step", { 0.0f, 1.0f }, 0.3f, fmtPct);
 
-    // Draw: 8 drawable envelopes (curves live in the state tree, timing here)
+    // Draw: 12 drawable envelopes (curves live in the state tree, timing here)
     for (int i = 1; i <= rip::kNumDrawEnvs; ++i)
     {
         const String n (i);
@@ -1735,6 +1735,17 @@ AudioProcessorValueTreeState::ParameterLayout RipsawAudioProcessor::createLayout
     addC ("synFmOs", "FM Oversample", kFmOsNames, 0);
     addF ("synDrift", "Analog Drift", { 0.0f, 1.0f }, 0.0f, fmtPct);
     addB ("synMpe", "MPE Mode", false);
+    addC ("synGlideMode", "Glide Mode", { "Last Note", "Voice Lead", "Rise", "Dive" }, 0);
+    addC ("synEngine", "Voice Engine", { "Clean", "Analog", "Digital", "Tube", "Fold", "Grit", "Crushed" }, 0);
+    addF ("synEngAmt", "Engine Character", { 0.0f, 1.0f }, 0.5f, fmtPct);
+    addB ("synBandOn", "3-Band Amp Env", false);
+    addF ("synBLoDec", "Low Band Decay", skewed (10.0f, 6000.0f, 600.0f), 3000.0f, fmtMs);
+    addF ("synBLoSus", "Low Band Sustain", { 0.0f, 1.0f }, 1.0f, fmtPct);
+    addF ("synBMiDec", "Mid Band Decay", skewed (10.0f, 6000.0f, 600.0f), 700.0f, fmtMs);
+    addF ("synBMiSus", "Mid Band Sustain", { 0.0f, 1.0f }, 0.6f, fmtPct);
+    addF ("synBHiDec", "High Band Decay", skewed (10.0f, 6000.0f, 600.0f), 180.0f, fmtMs);
+    addF ("synBHiSus", "High Band Sustain", { 0.0f, 1.0f }, 0.15f, fmtPct);
+    addF ("synDnaAmt", "DNA Amount", { 0.0f, 1.0f }, 0.35f, fmtPct);
     addF ("synAPhase", "OSC A Phase", { 0.0f, 1.0f }, 0.0f, fmtDeg);
     addF ("synAPhaseRand", "OSC A Phase Rnd", { 0.0f, 1.0f }, 0.0f, fmtPct);
     addC ("synAUniMode", "OSC A Uni Mode", uniModes, 0);
@@ -1933,6 +1944,9 @@ RipsawAudioProcessor::RipsawAudioProcessor()
     p.ottLowHz = get ("ottLowHz"); p.ottHighHz = get ("ottHighHz");
     p.ottLowGain = get ("ottLowGain"); p.ottMidGain = get ("ottMidGain"); p.ottHighGain = get ("ottHighGain"); p.ottClip = get ("ottClip");
     p.synFmOs = get ("synFmOs"); p.synDrift = get ("synDrift"); p.synMpe = get ("synMpe");
+    p.synGlideMode = get ("synGlideMode"); p.synEngine = get ("synEngine"); p.synEngAmt = get ("synEngAmt");
+    p.synBandOn = get ("synBandOn"); p.synBLoDec = get ("synBLoDec"); p.synBLoSus = get ("synBLoSus");
+    p.synBMiDec = get ("synBMiDec"); p.synBMiSus = get ("synBMiSus"); p.synBHiDec = get ("synBHiDec"); p.synBHiSus = get ("synBHiSus");
     p.synAPhase = get ("synAPhase"); p.synAPhaseRand = get ("synAPhaseRand"); p.synAUniMode = get ("synAUniMode"); p.synAFiltTgt = get ("synAFiltTgt");
     p.synBPhase = get ("synBPhase"); p.synBPhaseRand = get ("synBPhaseRand"); p.synBUniMode = get ("synBUniMode"); p.synBFiltTgt = get ("synBFiltTgt");
     p.synSubFiltTgt = get ("synSubFiltTgt"); p.synNzFiltTgt = get ("synNzFiltTgt");
@@ -2060,6 +2074,8 @@ bool RipsawAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) c
 void RipsawAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     sr = sampleRate;
+    for (auto& b : osBuf) { b.setSize (2, (int) (sampleRate * 8.0) + 1); b.clear(); }
+    osLen = 0; osActive = false; osReadyIdx.store (-1);
     uiSampleRate.store (sr);
     const auto fsr = (float) sr;
     dsp::ProcessSpec spec { sr, (uint32) samplesPerBlock, 2 };
@@ -2281,7 +2297,78 @@ void RipsawAudioProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&
         processChunk (slice, chunkMidi);
         chunkFirst = false;
     }
+    captureOneShot (buffer, midi);
     midi.clear();
+}
+
+//==============================================================================
+// One-shot capture: record the output from each MIDI note-on until the sound dies away (max 8 s)
+void RipsawAudioProcessor::captureOneShot (const AudioBuffer<float>& out, const MidiBuffer& midi)
+{
+    auto& dst = osBuf[(size_t) osWrite];
+    const int cap = dst.getNumSamples();
+    if (cap < 2) return;
+    const int n = out.getNumSamples(), chans = jmin (2, out.getNumChannels());
+    if (chans == 0) return;
+
+    int startAt = -1;
+    for (const auto meta : midi)
+        if (meta.getMessage().isNoteOn()) { startAt = meta.samplePosition; osNote = meta.getMessage().getNoteNumber(); }
+
+    auto publish = [this]
+    {
+        if (osLen > (int) (0.02 * sr))
+        {
+            osReadyLen.store (osLen); osReadyNote.store (osNote); osReadyIdx.store (osWrite);
+            uiOneShotVersion.fetch_add (1);
+            osWrite ^= 1;
+        }
+        osActive = false; osLen = 0;
+    };
+
+    if (startAt >= 0)
+    {
+        if (osActive) publish();   // a new note cuts the previous take
+        osActive = true; osLen = 0; osQuiet = 0;
+    }
+    if (! osActive) return;
+
+    auto& buf = osBuf[(size_t) osWrite];
+    const int from = jmax (0, startAt);
+    const int count = jmin (n - from, cap - osLen);
+    for (int c = 0; c < 2; ++c)
+        buf.copyFrom (c, osLen, out, jmin (c, chans - 1), from, count);
+    osLen += count;
+
+    // stop once every voice has finished and the tail is quiet for 300 ms, or the buffer is full
+    const float pk = out.getMagnitude (from, n - from);
+    osQuiet = (pk < 0.0003f && bassSynth.uiActiveVoices.load() == 0) ? osQuiet + (n - from) : 0;
+    if (osQuiet > (int) (0.3 * sr) || osLen >= cap) publish();
+}
+
+bool RipsawAudioProcessor::getLastOneShot (OneShot& o) const
+{
+    const int idx = osReadyIdx.load(), len = osReadyLen.load();
+    if (idx < 0 || len <= 0) return false;
+    const auto& src = osBuf[(size_t) idx];
+    // trim the silent tail, keep 50 ms, and fade the last 10 ms
+    int end = jmin (len, src.getNumSamples());
+    while (end > 1 && std::abs (src.getSample (0, end - 1)) < 0.0003f && std::abs (src.getSample (1, end - 1)) < 0.0003f) --end;
+    end = jmin (len, end + (int) (0.05 * sr));
+    o.audio.setSize (2, jmax (1, end));
+    for (int c = 0; c < 2; ++c) o.audio.copyFrom (c, 0, src, c, 0, end);
+    const int fade = jmin (end, (int) (0.01 * sr));
+    if (fade > 0) o.audio.applyGainRamp (end - fade, fade, 1.0f, 0.0f);
+    const float pk = o.audio.getMagnitude (0, end);
+    if (pk > 0.98f) o.audio.applyGain (0.98f / pk);   // never export clipped samples
+    o.note = osReadyNote.load();
+    o.sampleRate = sr;
+    return true;
+}
+
+String RipsawAudioProcessor::noteName (int midiNote)
+{
+    return midiNote < 0 ? String ("note") : MidiMessage::getMidiNoteName (midiNote, true, true, 3);
 }
 
 void RipsawAudioProcessor::computeModulation (const AudioBuffer<float>& buffer, int numCh, int n, double ppq)
@@ -2350,7 +2437,7 @@ void RipsawAudioProcessor::computeModulation (const AudioBuffer<float>& buffer, 
         src[rip::SrcDrunk] = drunkValue;
     }
 
-    // Draw: 8 drawn envelopes (synced loop, MIDI note or audio hit) and the drawn key curve
+    // Draw: 12 drawn envelopes (synced loop, MIDI note or audio hit) and the drawn key curve
     {
         if (const int ver = drawVersion.load (std::memory_order_acquire); ver != drawCacheVersion)
         {
@@ -2377,7 +2464,7 @@ void RipsawAudioProcessor::computeModulation (const AudioBuffer<float>& buffer, 
             const float coef = sm <= 0.001f ? 1.0f : 1.0f - std::exp (-(float) n / (sm * sm * 0.12f * (float) sr));
             const bool fire = (trig == rip::DrawNote && drawNoteTrig) || (trig == rip::DrawHit && hit);
             auto& run = drawRun[(size_t) i];
-            src[(size_t) (rip::SrcDraw1 + i)] = run.advance (drawCache.env[(size_t) i], trig, len, p.dwLoop[(size_t) i]->load() > 0.5f,
+            src[(size_t) rip::drawSource (i)] = run.advance (drawCache.env[(size_t) i], trig, len, p.dwLoop[(size_t) i]->load() > 0.5f,
                                                              ppq, beatsThisChunk, fire, coef);
             uiDrawPos[(size_t) i].store (run.pos, std::memory_order_relaxed);
         }
@@ -5686,6 +5773,13 @@ rip::SynthParams RipsawAudioProcessor::getSynthParams() const
     s.fmOs     = (int) p.synFmOs->load();
     s.drift    = p.synDrift->load();
     s.mpeOn    = p.synMpe->load() > 0.5f;
+    s.glideMode = (int) p.synGlideMode->load();
+    s.engine   = (int) p.synEngine->load();
+    s.engAmt   = p.synEngAmt->load();
+    s.band.on  = p.synBandOn->load() > 0.5f;
+    s.band.loDec = p.synBLoDec->load() * 0.001f; s.band.loSus = p.synBLoSus->load();
+    s.band.miDec = p.synBMiDec->load() * 0.001f; s.band.miSus = p.synBMiSus->load();
+    s.band.hiDec = p.synBHiDec->load() * 0.001f; s.band.hiSus = p.synBHiSus->load();
 
     s.oscA.on         = p.synAOn->load() > 0.5f;
     s.oscA.wave       = (int) p.synAWave->load();
@@ -6132,6 +6226,49 @@ void RipsawAudioProcessor::mutate (float amount)
         auto cmCopy = getCustomMacros();
         rip::GlobalLocks::restore (apvts, savedLocks, cmCopy);
         setCustomMacros (cmCopy);
+    }
+}
+
+//==============================================================================
+// DNA: explore mutations of the current synth voice. Small amounts keep its identity;
+// large ones can jump wavetables and swap the voice engine. Drawn curves wobble too.
+void RipsawAudioProcessor::dnaMutate (float amount)
+{
+    amount = jlimit (0.0f, 1.0f, amount);
+    Random r;
+    static const StringArray keep { "synOn", "synLevel", "synInBlend", "synPbRange", "synMpe", "synPlayMode", "synFmOs", "synDnaAmt",
+                                    "synGlideMode", "synBandOn" };
+    auto bell = [&r] { return (r.nextFloat() + r.nextFloat() + r.nextFloat()) / 1.5f - 1.0f; };   // -1..1, centre-weighted
+    for (auto* param : getParameters())
+    {
+        auto* rp = dynamic_cast<RangedAudioParameter*> (param);
+        if (rp == nullptr || ! rp->getParameterID().startsWith ("syn") || keep.contains (rp->getParameterID())) continue;
+        const float v = rp->getValue();
+        if (auto* c = dynamic_cast<AudioParameterChoice*> (param))
+        {
+            // wavetables and engine only change now and then
+            if (r.nextFloat() < amount * 0.3f && c->choices.size() > 1)
+            {
+                const int step = (r.nextBool() ? 1 : -1) * (1 + r.nextInt (2));
+                const int idx = (c->getIndex() + step + c->choices.size() * 4) % c->choices.size();
+                c->setValueNotifyingHost (c->convertTo0to1 ((float) idx));
+            }
+            continue;
+        }
+        if (dynamic_cast<AudioParameterBool*> (param) != nullptr) continue;
+        rp->setValueNotifyingHost (jlimit (0.0f, 1.0f, v + bell() * amount * 0.35f));
+    }
+
+    for (int e = 0; e < rip::kNumDrawEnvs; ++e)
+    {
+        auto c = getDrawCurve (e);
+        for (int i = 0; i < c.count; ++i)
+        {
+            auto& pt = c.pts[(size_t) i];
+            pt.y = jlimit (0.0f, 1.0f, pt.y + bell() * amount * 0.25f);
+            pt.bend = jlimit (-1.0f, 1.0f, pt.bend + bell() * amount * 0.4f);
+        }
+        setDrawCurve (e, c);
     }
 }
 

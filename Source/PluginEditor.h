@@ -293,7 +293,7 @@ private:
     ModulePanel dsCtl, dsTimePanel, dsTonePanel, dsNoisePanel, dsRollPanel, dsFxPanel, dsImpPanel; // page 8: drop & riser studio
     ModulePanel synVoicePanel, synOscAPanel, synOscBPanel, synSubNzPanel, synFiltPanel, synEnvPanel; // page 9: bass synth
     ModulePanel cbCtl, cbHarmPanel, cbSpecPanel, cbModalPanel, cbVoicePanel, cbPrismPanel, cbShaperPanel; // page 10: colour bass
-    ModulePanel drawPanel, keyPanel;                                          // page 11: draw (8 drawn envelopes + key curve)
+    ModulePanel drawPanel, keyPanel, charPanel;                                          // page 11: draw (8 drawn envelopes + key curve)
     juce::Component* drawPage = nullptr;
     juce::OwnedArray<Knob> macros;                                             // macro row under the header
     Visual* macroMeters = nullptr;

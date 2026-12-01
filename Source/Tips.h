@@ -484,6 +484,11 @@ inline juce::String tipFor (const juce::String& id)
         { "synEnvTab",    "ENVELOPES: switch between Amp (Env 1), Filter/Mod (Env 2) and Pitch/Punch (Env 3). Drag the graph nodes directly or drag handles in the header onto any knob." },
 
         // ---- page 10: Colour Bass / Harmonic Resonator
+        { "oneShot",      "ONE-SHOT: the last MIDI note you played, captured with every effect. Drag it onto a DAW track, or click to save it to Documents\\Ripsaw\\One-Shots." },
+        { "synDna",       "DNA: mutate the synth voice and the drawn curves around the current sound. DNA Amt sets how far it strays; Undo steps back." },
+        { "synEngine",    "ENGINE: the character of every synth voice: Clean, Analog (warm), Digital (hard, low-bit), Tube, Fold, Grit or Crushed. Character sets how strong." },
+        { "synGlideMode", "GLIDE MODE: Last Note slides from the previous note. Voice Lead slides each chord note from the nearest note of the last chord. Rise and Dive slide in from an octave below or above." },
+        { "synBandOn",    "3-BAND: separate amp envelopes for the low, mid and high bands of every note, e.g. a sub that sustains under a top that plucks away." },
         { "pageDraw",     "DRAW: 8 freely drawn envelopes and a drawn key curve. Drag a D handle onto any knob to modulate it." },
         { "drawEditor",   "DRAW: click to add a point, drag to move, double-click to delete, Alt-drag a segment to bend it, Shift-drag to draw freehand. Right-click for shapes, snap, flip, reverse, copy and paste." },
         { "drawKey",      "KEY CURVE: draw how the last played MIDI note maps to a level. Route MIDI: Key Curve in the matrix (or drag KC onto a knob)." },

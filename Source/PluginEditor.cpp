@@ -4668,6 +4668,7 @@ RipsawAudioProcessorEditor::RipsawAudioProcessorEditor (RipsawAudioProcessor& p)
       drkPanel (ctx, p.apvts, "DRUNK", &Theme::ott),
       drawPanel (ctx, p.apvts, "DRAW ENVELOPES", &Theme::lfo),
       keyPanel (ctx, p.apvts, "KEY CURVE", &Theme::formant),
+      charPanel (ctx, p.apvts, "CHARACTER", &Theme::distort),
       dsCtl (ctx, p.apvts, "DROP STUDIO", &Theme::ott, "dsOn"),
       dsTimePanel (ctx, p.apvts, String::fromUTF8 ("BUILD \xe2\x86\x92 DROP TIMELINE"), &Theme::filter),
       dsTonePanel (ctx, p.apvts, "TONE", &Theme::formant, "dsToneOn"),
@@ -5236,6 +5237,23 @@ RipsawAudioProcessorEditor::RipsawAudioProcessorEditor (RipsawAudioProcessor& p)
         keyPanel.addHeaderItem (new ModDragHandle (ctx, rip::SrcKeyCurve, &Theme::formant, "KC"), 26);
         keyPanel.setVisual (visual (keyEd));
     }
+    // synth voice character: engine, glide mode, DNA, 3-band amp envelope, drag-out one-shot
+    charPanel.setLayout (ModulePanel::Layout::Rack, 2);
+    charPanel.addChoice ("synEngine", 82);
+    charPanel.addChoice ("synGlideMode", 92);
+    charPanel.addToggle ("synBandOn", "3-BAND", 66);
+    charPanel.addButton ("DNA", 50, [this]
+    {
+        proc.dnaMutate (proc.apvts.getRawParameterValue ("synDnaAmt")->load());
+        proc.pushUndoSnapshot ("DNA Mutate", false);
+        if (proc.apvts.getRawParameterValue ("synOn")->load() < 0.5f)
+            flash ("DNA changed the synth voice. Turn the synth ON (SYNTH page) to hear it.");
+    }, "synDna", true);
+    charPanel.setVisual (visual (new OneShotTile (ctx, proc)));
+    for (auto [id, name] : std::initializer_list<std::pair<const char*, const char*>> {
+             { "synEngAmt", "Character" }, { "synGlide", "Glide" }, { "synDnaAmt", "DNA Amt" }, { "synBLoDec", "Lo Dec" }, { "synBLoSus", "Lo Sus" },
+             { "synBMiDec", "Mid Dec" }, { "synBMiSus", "Mid Sus" }, { "synBHiDec", "Hi Dec" }, { "synBHiSus", "Hi Sus" }, { "synDrift", "Drift" } })
+        charPanel.addKnob (id, name);
 
     // ---- page 8: Drop & Riser Studio
     dsCtl.setLayout (ModulePanel::Layout::Rack, 2);
@@ -5895,7 +5913,7 @@ std::vector<ModulePanel*> RipsawAudioProcessorEditor::panels()
              &dsCtl, &dsTimePanel, &dsTonePanel, &dsNoisePanel, &dsRollPanel, &dsFxPanel, &dsImpPanel,
              &synVoicePanel, &synOscAPanel, &synOscBPanel, &synSubNzPanel, &synFiltPanel, &synEnvPanel,
              &cbCtl, &cbHarmPanel, &cbSpecPanel, &cbModalPanel, &cbVoicePanel, &cbPrismPanel, &cbShaperPanel,
-             &drawPanel, &keyPanel };
+             &drawPanel, &keyPanel, &charPanel };
 }
 
 std::vector<ModulePanel*> RipsawAudioProcessorEditor::pagePanels (int index)
@@ -5911,7 +5929,7 @@ std::vector<ModulePanel*> RipsawAudioProcessorEditor::pagePanels (int index)
         case 6:  return { &lpPanel, &scPanel, &apPanel };
         case 7:  return { &dsCtl, &dsTimePanel, &dsTonePanel, &dsNoisePanel, &dsRollPanel, &dsFxPanel, &dsImpPanel };
         case 8:  return { &synVoicePanel, &synOscAPanel, &synOscBPanel, &synSubNzPanel, &synFiltPanel, &synEnvPanel };
-        case 10: return { &drawPanel, &keyPanel };
+        case 10: return { &drawPanel, &keyPanel, &charPanel };
         default: return { &cbCtl, &cbHarmPanel, &cbSpecPanel, &cbModalPanel, &cbVoicePanel, &cbPrismPanel, &cbShaperPanel };
     }
 }
@@ -5957,6 +5975,7 @@ void RipsawAudioProcessorEditor::timerCallback()
     for (auto* s : { &dsTonePanel, &dsNoisePanel, &dsRollPanel, &dsFxPanel, &dsImpPanel }) s->setMasterDimmed (! dsOn);
     for (auto* s : { &synOscAPanel, &synOscBPanel, &synSubNzPanel, &synFiltPanel, &synEnvPanel }) s->setMasterDimmed (! synOn);
     for (auto* s : { &cbHarmPanel, &cbSpecPanel, &cbModalPanel, &cbVoicePanel, &cbPrismPanel, &cbShaperPanel }) s->setMasterDimmed (! cbOn);
+    charPanel.setMasterDimmed (! synOn);
 
     // Drag-and-drop mod highlight state + active mod route pips + header tab indicators
     const bool dragging = isDragAndDropActive();
@@ -5991,7 +6010,7 @@ void RipsawAudioProcessorEditor::timerCallback()
     for (int i = 0; i < rip::kModSlots && ! nextActive[10]; ++i)
     {
         const int src = (int) proc.apvts.getRawParameterValue ("m" + String (i + 1) + "Src")->load();
-        nextActive[10] = src >= rip::SrcDraw1 && src <= rip::SrcKeyCurve;
+        nextActive[10] = src >= rip::SrcDraw1 && src <= rip::SrcDraw12;
     }
     if (nextActive != pageActive)
     {
@@ -6339,7 +6358,7 @@ void RipsawAudioProcessorEditor::openCommandPalette()
         "Modular Riser, Gap FX, Beat-1 Drop Sound Bounce & Auto-Morph",
         "Dual-Osc 24-Wavetable Bass Synth, Sub, Noise & Dual Filters",
         "Harmonic Spectral Pitchmap & Zero-Latency Modal Resonator",
-        "8 Freely Drawn Envelopes (Sync, MIDI Note, Audio Hit) & Drawn Key Curve"
+        "12 Freely Drawn Envelopes (Sync, MIDI Note, Audio Hit) & Drawn Key Curve"
     };
     for (int i = 0; i < 11; ++i)
     {
@@ -7185,9 +7204,12 @@ void RipsawAudioProcessorEditor::layoutCanvas()
     // page 11: draw envelopes | key curve
     {
         auto a = area;
-        keyPanel.setBounds (a.removeFromRight (520));
+        auto col = a.removeFromRight (600);
         a.removeFromRight (gap);
         drawPanel.setBounds (a);
+        keyPanel.setBounds (col.removeFromTop (178));
+        col.removeFromTop (10);
+        charPanel.setBounds (col);
     }
 
     // page 7: looper | scatter | auto-pan

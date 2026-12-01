@@ -94,6 +94,15 @@ public:
     std::array<std::atomic<float>, rip::kNumDrawEnvs> uiDrawPos {};
     std::atomic<float> uiKeyCurveX { 60.0f / 127.0f };
     std::atomic<int> uiDrawHits { 0 };
+
+    // One-shot export: the plugin's output from the last MIDI note-on, ready to drag into the DAW
+    struct OneShot { juce::AudioBuffer<float> audio; int note = -1; double sampleRate = 44100.0; };
+    bool getLastOneShot (OneShot& out) const;        // false when nothing has been captured yet
+    std::atomic<int> uiOneShotVersion { 0 };
+    static juce::String noteName (int midiNote);
+
+    // DNA: mutate the synth (engine, oscillators, filters, envelopes) and the drawn curves around the current sound
+    void dnaMutate (float amount);
     rip::CustomGateGrid getCustomGate() const { const juce::SpinLock::ScopedLockType sl (customStateLock); return customGate; }
     void setCustomGate (const rip::CustomGateGrid& g);
     rip::DrumSeqGrid getDrumSeq() const { const juce::SpinLock::ScopedLockType sl (customStateLock); return drumSeq; }
@@ -216,6 +225,9 @@ private:
         std::atomic<float> *lfo3Rate, *lfo3Shape, *drkRate, *drkStep;
         std::array<std::atomic<float>*, rip::kNumDrawEnvs> dwTrig {}, dwLen {}, dwLoop {}, dwSmooth {};
         std::atomic<float>* dwHitSens = nullptr;
+        std::atomic<float> *synGlideMode = nullptr, *synEngine = nullptr, *synEngAmt = nullptr, *synBandOn = nullptr,
+                           *synBLoDec = nullptr, *synBLoSus = nullptr, *synBMiDec = nullptr, *synBMiSus = nullptr,
+                           *synBHiDec = nullptr, *synBHiSus = nullptr;
         std::atomic<float> *crOn, *crRate, *crBits, *crJitter, *crMix, *rmOn, *rmFreq, *rmShape, *rmDrift, *rmMix;
         std::atomic<float> *fsOn, *fsShift, *fsFb, *fsSpread, *fsMix, *trOn, *trAttack, *trSustain, *trOutput;
         std::atomic<float> *glOn, *glGrid, *glRate, *glChance, *glReverse, *glPitch, *glMix;
@@ -420,6 +432,13 @@ private:
     std::array<rip::SVF, 2> wobFilt2;
     rip::CustomLfoCurve customLfo;
     rip::DrawState drawState;
+
+    // one-shot capture (audio thread writes buffer [osWrite]; finished takes are published by index)
+    std::array<juce::AudioBuffer<float>, 2> osBuf;
+    int osWrite = 0, osLen = 0, osNote = -1, osQuiet = 0;
+    bool osActive = false;
+    std::atomic<int> osReadyIdx { -1 }, osReadyLen { 0 }, osReadyNote { -1 };
+    void captureOneShot (const juce::AudioBuffer<float>& out, const juce::MidiBuffer& midi);
     std::atomic<int> drawVersion { 0 };
     rip::CustomGateGrid customGate;
     rip::DrumSeqGrid drumSeq;
